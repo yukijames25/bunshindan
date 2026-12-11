@@ -6,7 +6,8 @@
 値は PubChem のものをそのまま入れる（手で書かない）。あとで scripts/verify_pubchem.py が、
 データの cid・smiles・化学式が PubChem と同じかを確かめる。
 
-使い方: python scripts/fetch_pubchem.py   （要インターネット。すでに cid と smiles がある分子は飛ばす。--all で全部取り直す）
+使い方: python scripts/fetch_pubchem.py   （要インターネット。すでに cid と smiles がある分子は飛ばす。
+          cid だけ書いてある分子は、その番号の SMILES を取る。--all で全部取り直す）
 """
 import json
 import pathlib
@@ -50,7 +51,11 @@ def main():
     for m in mols:
         if not redo and "cid" in m and "smiles" in m:
             continue
-        m["cid"], m["smiles"] = lookup(m["en"])
+        if "cid" in m and not redo:
+            # CID を手で決めてある分子（同じ名前に番号がいくつもあるもの）は、その番号の SMILES を取る
+            m["smiles"] = get(f"{API}/compound/cid/{m['cid']}/property/SMILES/JSON")["PropertyTable"]["Properties"][0]["SMILES"]
+        else:
+            m["cid"], m["smiles"] = lookup(m["en"])
         print(f"{m['id']:14} CID {m['cid']:<9} {m['smiles']}")
         time.sleep(0.25)
     dump(mols)
