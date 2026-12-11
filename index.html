@@ -81,11 +81,11 @@ footer{color:var(--sub);font-size:12px;text-align:center;padding:20px 16px 40px}
 
 <main class="wrap">
 <p class="sr" id="live" aria-live="polite"></p>
-<section class="card" id="quiz">
+<section class="card" id="quiz" aria-busy="true">
 <div class="prog" id="prog" role="progressbar" aria-label="進み具合" aria-valuemin="1" aria-valuemax="16" aria-valuenow="1"><i id="pbar"></i></div>
 <p class="qn" id="qn">Q1 / 16</p>
-<h2 class="qt" id="qt" tabindex="-1">休みの日、朝起きたら何をする？</h2>
-<div id="opts" role="group" aria-labelledby="qt"><button class="opt" type="button">すぐ外に出かける</button><button class="opt" type="button">家でのんびりする</button></div>
+<h2 class="qt" id="qt" tabindex="-1">読み込み中…</h2>
+<div id="opts" role="group" aria-labelledby="qt"><p class="note" id="loading">質問を読み込んでいます。少しお待ちください。</p></div>
 <button class="link" id="back" type="button" hidden>ひとつ前に戻る</button>
 </section>
 
@@ -242,8 +242,8 @@ $("copy").onclick=function(){var u=$("copy").dataset.url;if(navigator.share){nav
 Promise.all(["molecules","reactions","elements","questions"].map(function(n){return fetch("data/"+n+".json").then(function(r){if(!r.ok)throw new Error(n);return r.json()})}))
 .then(function(d){M=d[0];R=d[1];d[2].forEach(function(e){E[e.symbol]=e});Q=d[3].questions;AX=d[3].axes;SC=d[3].scale;
 var p=partner&&byId(partner);if(p){$("invite").textContent="友だちの分身は「"+p.ja+"」でした。あなたも診断すると、2人の反応がわかります。";$("invite").hidden=false}else partner=null;
-history.replaceState({q:0},"");render()})
-.catch(function(){$("qt").textContent="データを読み込めませんでした。ページを開き直してください。";$("opts").innerHTML="";$("qn").textContent="";$("prog").hidden=true});
+history.replaceState({q:0},"");$("quiz").removeAttribute("aria-busy");render()})
+.catch(function(){$("qt").textContent="データを読み込めませんでした。ページを開き直してください。";$("opts").innerHTML="";$("qn").textContent="";$("prog").hidden=true;$("quiz").removeAttribute("aria-busy")});
 })();
 </script>
 </body>
