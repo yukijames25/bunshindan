@@ -1,116 +1,324 @@
-/* ぶんしんだん：診断の画面（質問 → 結果 → なぜこの分子？ → 反応）。計算は logic.js。 */
-(function(){
-"use strict";
-var $=function(i){return document.getElementById(i)};
-var B=window.Bunshin;
-var Q=[],AX=[],SC=1,M=[],R=[],E={},cur=0,pick=[];
-var params=new URLSearchParams(location.search);
-var partner=(params.get("a")||"").trim().toLowerCase()||null;
-var shownAt=0;
+/* ぶんしんだん：診断の画面（質問 → 演出 → 結果 → なぜこの分子？ → 友だちとの反応）。
+ * 計算は logic.js、2つの分子の相性は js/compat.js。回答はこの端末の中だけで使い、どこにも送らない。
+ */
+(function () {
+  "use strict";
+  var $ = function (i) { return document.getElementById(i); };
+  var B = window.Bunshin, C = window.BunshinCompat;
+  var Q = [], AX = [], SC = 1, M = [], R = [], E = {}, cur = 0, pick = [];
+  var params = new URLSearchParams(location.search);
+  var partner = (params.get("a") || "").trim().toLowerCase() || null;   // 友だちの分子（共有リンクから）
+  var pairB = (params.get("b") || "").trim().toLowerCase() || null;     // 2つの分子を並べて見るリンク（?a=&b=）
+  var shownAt = 0, revealTimer = null;
+  var STORE = "bunshindan-picks-v3";
+  var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function fml(f){return esc(f).replace(/(\d+)/g,"<sub>$1</sub>")}
-function parse(f){var t=f.match(/[A-Z][a-z]?|\(|\)|\d+/g)||[],st=[{}],i=0;function add(o,k,v){o[k]=(o[k]||0)+v}
-while(i<t.length){var x=t[i];if(x==="("){st.push({})}else if(x===")"){var g=st.pop(),n=1;if(/^\d+$/.test(t[i+1]||"")){n=+t[i+1];i++}for(var k in g)add(st[st.length-1],k,g[k]*n)}else{var m=1;if(/^\d+$/.test(t[i+1]||"")){m=+t[i+1];i++}add(st[st.length-1],x,m)}i++}return st[0]}
-function byId(id){for(var i=0;i<M.length;i++)if(M[i].id===id)return M[i];return null}
-function side(s){return s.map(function(x){return(x[0]>1?x[0]:"")+fml(x[1])}).join(" + ")}
-function decode(u){try{return decodeURIComponent(u)}catch(e){return u}}
-function srcText(u){return decode(u.replace(/^https:\/\//,""))}
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function fml(f) { return esc(f).replace(/(\d+)/g, "<sub>$1</sub>"); }
+  function byId(id) { for (var i = 0; i < M.length; i++) if (M[i].id === id) return M[i]; return null; }
+  function side(s) { return s.map(function (x) { return (x[0] > 1 ? x[0] : "") + fml(x[1]); }).join(" + "); }
+  function decode(u) { try { return decodeURIComponent(u); } catch (e) { return u; } }
+  function srcText(u) { return decode(u.replace(/^https:\/\//, "")); }
+  function srcLink(u) { return '<p class="src">出典：<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(srcText(u)) + "</a></p>"; }
+  function pageUrl(id) { return "m/" + encodeURIComponent(id) + "/"; }
+  function molLink(m) { return '<a href="' + pageUrl(m.id) + '">' + esc(m.ja) + "</a>（" + fml(m.formula) + "）"; }
+  function tile(m, who) {
+    return '<a class="mtile" href="' + pageUrl(m.id) + '"><small>' + esc(who) + '</small><img src="img/mol/' + esc(m.id) + '.svg" width="180" height="120" alt="">' +
+      "<b>" + fml(m.formula) + "</b><span>" + esc(m.ja) + "</span></a>";
+  }
 
-// 5段階の答え方。左の答え（a[0]）と右の答え（a[1]）のどちらにどれくらい近いかを選ぶ。
-var LV=[["とても近い",0],["やや近い",0],["どちらともいえない",-1],["やや近い",1],["とても近い",1]];
-function levelLabel(q,k){var l=LV[k];return l[1]<0?l[0]:"「"+q.a[l[1]][0]+"」に"+l[0]}
-function choose(idx,k){
-// ダブルタップで次の質問まで答えてしまわないよう、表示直後の入力と古い質問への入力は無視する
-if(idx!==cur||cur>=Q.length||Date.now()-shownAt<350)return;pick[cur]=k;cur++;history.pushState({q:cur},"");if(cur>=Q.length)finish();else render(true)}
-function render(focus){
-var q=Q[cur],idx=cur;$("pbar").style.width=((cur+1)/Q.length*100)+"%";$("qn").textContent="Q"+(cur+1)+" / "+Q.length;$("qt").textContent=q.q;
-$("prog").setAttribute("aria-valuemax",Q.length);$("prog").setAttribute("aria-valuenow",cur+1);
-var h='<div class="poles" aria-hidden="true"><p class="pole l">'+esc(q.a[0][0])+'</p><p class="pole r">'+esc(q.a[1][0])+'</p></div><div class="scale" role="group" aria-labelledby="qt">';
-LV.forEach(function(l,k){h+='<button class="lv lv'+k+(pick[cur]===k?" was":"")+'" type="button" data-k="'+k+'" aria-label="'+esc(levelLabel(q,k))+(pick[cur]===k?"（前に選んだ答え）":"")+'"><i></i><span>'+esc(l[1]<0?"どちらとも":l[0])+"</span></button>"});
-$("opts").innerHTML=h+"</div>";
-[].forEach.call($("opts").querySelectorAll(".lv"),function(b){b.onclick=function(){choose(idx,+b.dataset.k)}});
-$("hint").hidden=false;$("back").hidden=cur===0;shownAt=Date.now();
-if(focus){$("live").textContent="Q"+(cur+1)+" / "+Q.length;$("qt").focus({preventScroll:true})}}
-// 数字キー 1〜5 でも答えられる（入力欄やボタン以外にフォーカスがあるとき）
-document.addEventListener("keydown",function(e){if(e.ctrlKey||e.metaKey||e.altKey||$("quiz").hidden||!Q.length)return;var k="12345".indexOf(e.key);if(k>=0&&e.key.length===1){e.preventDefault();choose(cur,k)}});
+  /* ---------- 質問 ---------- */
+  // 5段階の答え方。左の答え（a[0]）と右の答え（a[1]）のどちらにどれくらい近いかを選ぶ。
+  var LV = [["とても近い", 0], ["やや近い", 0], ["どちらともいえない", -1], ["やや近い", 1], ["とても近い", 1]];
+  function levelLabel(q, k) { var l = LV[k]; return l[1] < 0 ? l[0] : "「" + q.a[l[1]][0] + "」に" + l[0]; }
 
-// 傾向の言い方（-1〜1）
-function lean(v,ax){var w=Math.abs(v);if(w<0.1)return"まんなか";var deg=w>=0.8?"とても":w>=0.4?"":"少し";return deg+'<span class="nw">'+esc(v>0?ax.pos:ax.neg)+"寄り</span>"}
-// 長い化学式は、画面からはみ出さない大きさまで文字を小さくする
-function fitFormula(){var f=$("rformula");f.style.fontSize="";var px=parseFloat(getComputedStyle(f).fontSize);while(f.scrollWidth>f.clientWidth&&px>18){px-=2;f.style.fontSize=px+"px"}}
-function pos(v){return((1-v)/2*100).toFixed(1)+"%"}
+  function choose(idx, k) {
+    // ダブルタップで次の質問まで答えてしまわないよう、表示直後の入力と古い質問への入力は無視する
+    if (idx !== cur || cur >= Q.length || Date.now() - shownAt < 350) return;
+    pick[cur] = k; cur++;
+    history.pushState({ q: cur }, "");
+    if (cur >= Q.length) finish(true); else render(true);
+  }
 
-function finish(){
-var ranked=B.rank(M,Q,pick,AX.length,SC),top=ranked[0],me=top.m;
-var t=B.tendency(B.tally(Q,pick,AX.length));
-$("quiz").hidden=true;$("back").hidden=true;$("hint").hidden=true;
-$("rformula").innerHTML=fml(me.formula);$("rname").textContent=me.ja;
-var atoms=parse(me.formula);
-$("relems").innerHTML=Object.keys(atoms).map(function(k){var e=E[k];return'<div class="el"><small>'+e.number+'</small><b>'+esc(k)+'</b><span>'+esc(e.ja)+'</span><em>×'+atoms[k]+'</em></div>'}).join("");
-$("rfact").textContent=me.fact;$("rpage").href="m/"+encodeURIComponent(me.id)+"/";$("rsrc").href=me.src;$("rsrc").textContent=srcText(me.src);
-$("rtags").innerHTML=t.map(function(v,i){return"<li>"+(Math.abs(v)<0.1?esc(AX[i].pos)+"と"+esc(AX[i].neg)+"のまんなか":esc(v>0?AX[i].pos:AX[i].neg))+"</li>"}).join("");
-$("result").hidden=false;fitFormula();
-showWhy(ranked,t);showReaction(me);showPartners(me);
-// 共有するのは分子ページ（SNS に分子の絵つきのカードが出る）。入るのは分子の ID だけ。
-var url=new URL("m/"+encodeURIComponent(me.id)+"/?from=share",location.href.split(/[?#]/)[0]).href;
-var txt="ぶんしんだんの結果、わたしの分身は「"+me.ja+"」("+me.formula+")でした。\nわたしと混ぜたら何が起きる？\n#ぶんしんだん";
-$("share").href="https://x.com/intent/post?text="+encodeURIComponent(txt)+"&url="+encodeURIComponent(url);
-$("copy").dataset.url=url;$("shareBox").hidden=false;$("copied").textContent="";
-$("result").scrollIntoView({behavior:"smooth",block:"start"});$("result").focus({preventScroll:true});}
+  function render(focus) {
+    var q = Q[cur], idx = cur;
+    $("pbar").style.width = ((cur + 1) / Q.length * 100) + "%";
+    $("qn").textContent = "Q" + (cur + 1) + " / " + Q.length;
+    $("qt").textContent = q.q;
+    $("prog").setAttribute("aria-valuemax", Q.length);
+    $("prog").setAttribute("aria-valuenow", cur + 1);
+    var h = '<div class="poles" aria-hidden="true"><p class="pole l">' + esc(q.a[0][0]) + '</p><p class="pole r">' + esc(q.a[1][0]) + '</p></div><div class="scale" role="group" aria-labelledby="qt">';
+    LV.forEach(function (l, k) {
+      var was = pick[cur] === k;
+      h += '<button class="lv lv' + k + (was ? " was" : "") + '" type="button" data-k="' + k + '" aria-label="' + esc(levelLabel(q, k)) + (was ? "（前に選んだ答え）" : "") + '"><i></i><span>' + esc(l[1] < 0 ? "どちらとも" : l[0]) + "</span></button>";
+    });
+    $("opts").innerHTML = h + "</div>";
+    [].forEach.call($("opts").querySelectorAll(".lv"), function (b) { b.onclick = function () { choose(idx, +b.dataset.k); }; });
+    $("hint").hidden = false;
+    $("back").hidden = cur === 0;
+    $("last").hidden = cur !== 0 || !saved();
+    shownAt = Date.now();
+    if (focus) { $("live").textContent = "Q" + (cur + 1) + " / " + Q.length; $("qt").focus({ preventScroll: true }); }
+  }
 
-// 「なぜこの分子？」：回答の傾向と分子に付けた傾向の比べ方、軸を動かした回答、2位・3位
-function showWhy(ranked,t){
-var top=ranked[0],me=top.m;
-var sum="あなたの回答の傾向と、"+me.ja+"に付けた傾向の一致度は "+top.sim+"% で、"+M.length+"種の分子の中でいちばん近い分子でした。";
-var ties=ranked.filter(function(r){return r.d===top.d}).length;
-if(ties>1)sum+=(ties===2?"2位の"+ranked[1].m.ja+"と":"ほかに"+(ties-1)+"種の分子と")+"まったく同じ近さだったので、回答の並びで決めています（同じ答え方なら、いつも同じ結果になります）。";
-else if(ranked[1].sim>=top.sim-3)sum+="2位の"+ranked[1].m.ja+"とも近く、答えが少し変わると入れかわるかもしれません。下の「ほかの分身候補」も見てみてください。";
-$("wsum").textContent=sum;
-$("waxes").innerHTML=AX.map(function(ax,i){
-var moved=[],asked=0;Q.forEach(function(q,qi){var x=q.a[0][1][i];if(!x)return;asked++;var w=B.WEIGHTS[pick[qi]]*x;
-moved.push("<li>Q"+(qi+1)+" "+esc(levelLabel(q,pick[qi]))+" → "+(w?esc(w>0?ax.pos:ax.neg)+(Math.abs(w)>1?"に強く":"に少し"):"動かさない")+"</li>")});
-return'<div class="ax"><div class="axh"><span>'+esc(ax.pos)+"</span><b>あなた："+lean(t[i],ax)+"<br>"+esc(me.ja)+"："+lean(me.axes[i]/SC,ax)+"</b><span>"+esc(ax.neg)+"</span></div>"+
-'<div class="bar"><i class="mol" style="left:'+pos(me.axes[i]/SC)+'"></i><i class="you" style="left:'+pos(t[i])+'"></i></div>'+
-"<details><summary>この軸にかかわる回答（"+asked+"問）</summary><ul>"+moved.join("")+"</ul></details></div>"}).join("");
-$("wnext").innerHTML=ranked.slice(1,3).map(function(r){return"<li><b>"+esc(r.m.ja)+"</b>（"+fml(r.m.formula)+"）一致度 "+r.sim+"%</li>"}).join("");
-$("why").hidden=false;}
+  // 数字キー 1〜5 でも答えられる
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || $("quiz").hidden || !Q.length) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    var k = "12345".indexOf(e.key);
+    if (k >= 0 && e.key.length === 1) { e.preventDefault(); choose(cur, k); }
+  });
 
-function showReaction(me){
-var box=$("react");box.hidden=true;var p=partner&&byId(partner);if(!p)return;
-var r=reactionFor(me.id,p.id);
-$("xhead").textContent="あなた（"+me.ja+"）と友だち（"+p.ja+"）を混ぜると";
-if(r){$("xeq").innerHTML=side(r.lhs)+" → "+side(r.rhs);
-$("xkind").innerHTML='<span class="kind">'+esc(r.ja)+"｜"+esc(r.kind)+"</span>";
-$("xnote").textContent=r.note+(r.needs?"（"+byId(r.needs).ja+"も必要です）":"");
-$("xsrc").href=r.src;$("xsrc").textContent=srcText(r.src);$("xsrcwrap").hidden=false;}
-else{var noble=me.noble?me:p.noble?p:null;
-$("xeq").innerHTML=fml(me.formula)+" + "+fml(p.formula)+" → ？";$("xkind").innerHTML='<span class="kind" style="background:var(--sub)">記録された反応はありません</span>';
-$("xnote").textContent=noble?noble.ja+"は貴ガスの仲間で、ほとんど反応しません。おだやかな関係です。":"このサイトに登録した反応の中には、2人の組み合わせはありませんでした。下の「反応する相手」を見てみてください。";
-if(noble){$("xsrc").href="https://en.wikipedia.org/wiki/Chemically_inert";$("xsrc").textContent="en.wikipedia.org/wiki/Chemically_inert";$("xsrcwrap").hidden=false}else{$("xsrcwrap").hidden=true}}
-box.hidden=false;}
-function reactionFor(a,b){for(var i=0;i<R.length;i++){var p=R[i].pair;if((p[0]===a&&p[1]===b)||(p[0]===b&&p[1]===a))return R[i]}return null}
+  /* ---------- 前回の結果（この端末の中にだけ覚えておく） ---------- */
+  function saved() {
+    try {
+      var p = JSON.parse(localStorage.getItem(STORE) || "null");
+      if (Array.isArray(p) && p.length === Q.length && p.every(function (x) { return x >= 0 && x <= 4 && x === Math.floor(x); })) return p;
+    } catch (e) { /* 保存できない設定のブラウザでは、覚えないだけ */ }
+    return null;
+  }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(pick.slice(0, Q.length))); } catch (e) { /* 同上 */ } }
 
-function showPartners(me){
-var list=R.filter(function(r){return r.pair.indexOf(me.id)>=0});
-if(!list.length){$("plist").innerHTML='<p class="fact">登録した反応の中には、'+esc(me.ja)+"が出てくるものはありません。"+(me.noble?"貴ガスなので、ほとんど反応しません。":"")+"</p>";$("partners").hidden=false;return}
-$("plist").innerHTML=list.map(function(r){var o=r.pair[0]===me.id?r.pair[1]:r.pair[0];var om=byId(o);
-return'<p class="fact" style="margin-bottom:8px"><b>'+(o===me.id?"同じ分子どうし":esc(om.ja)+"（"+fml(om.formula)+"）")+"</b>：「"+esc(r.ja)+"」"+esc(r.note)+"</p>"}).join("");
-$("partners").hidden=false;}
+  /* ---------- 結果が出るまでの演出 ---------- */
+  function finish(animate) {
+    var ranked = B.rank(M, Q, pick, AX.length, SC);
+    var t = B.tendency(B.tally(Q, pick, AX.length));
+    save();
+    $("quiz").hidden = true; $("back").hidden = true; $("hint").hidden = true;
+    if (!animate || calm) { show(ranked, t); return; }
+    reveal(ranked, t);
+  }
 
-function showQuiz(){["result","why","react","partners","shareBox"].forEach(function(i){$(i).hidden=true});$("quiz").hidden=false}
-// ブラウザの「戻る」でも1問前に戻れるよう、答えるたびに履歴を1つ積む
-$("back").onclick=function(){if(cur>0)history.back()};
-window.addEventListener("popstate",function(e){if(!Q.length)return;var q=e.state&&typeof e.state.q==="number"?e.state.q:0;
-if(q>=Q.length&&pick.length>=Q.length){cur=Q.length;finish();return}
-cur=Math.min(q,Q.length-1,pick.length);showQuiz();render(true)});
-window.addEventListener("resize",function(){if(!$("result").hidden)fitFormula()});
-$("retry").onclick=function(){cur=0;pick=[];history.pushState({q:0},"");showQuiz();render(true);$("quiz").scrollIntoView({behavior:"smooth"})};
-$("copy").onclick=function(){var u=$("copy").dataset.url;if(navigator.share){navigator.share({title:"ぶんしんだん",text:"わたしと混ぜたら何が起きる？",url:u}).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(u).then(function(){$("copied").textContent="リンクをコピーしました。友だちに送ると、2人の分子の反応が見られます。"},function(){$("copied").textContent="このリンクを友だちに送ってください："+u})}else{$("copied").textContent="このリンクを友だちに送ってください："+u}};
+  function reveal(ranked, t) {
+    var box = $("reveal"), done = false, started = Date.now(), n = 0;
+    function end() {
+      if (done) return; done = true;
+      clearInterval(revealTimer); revealTimer = null;
+      box.hidden = true; show(ranked, t);
+    }
+    $("vbars").innerHTML = AX.map(function (ax, i) {
+      return '<div class="vbar"><span>' + esc(ax.pos) + '</span><div class="bar"><i class="you" style="left:50%" data-to="' + pos(t[i]) + '"></i></div><span>' + esc(ax.neg) + "</span></div>";
+    }).join("");
+    $("vformula").textContent = "？";
+    $("vstep").textContent = "回答の傾向をまとめています…";
+    $("live").textContent = "分身をさがしています。";
+    box.hidden = false; box.scrollIntoView({ behavior: "smooth", block: "start" });
+    $("skip").onclick = end;
+    // 1) 4つの軸の位置が決まる → 2) 分子の化学式がぱらぱら切りかわる → 3) 結果
+    setTimeout(function () { [].forEach.call($("vbars").querySelectorAll(".you"), function (el, i) { setTimeout(function () { el.style.left = el.dataset.to; }, i * 180); }); }, 60);
+    revealTimer = setInterval(function () {
+      var ms = Date.now() - started;
+      if (ms > 2600) { end(); return; }
+      if (ms > 1000) {
+        $("vstep").textContent = M.length + "種の分子の目印と、近さをくらべています…";
+        // 候補が、近い順に下から上がってくる（最後は1位の手前まで）
+        var from = Math.min(ranked.length - 1, 12), k = Math.max(1, from - n); n++;
+        $("vformula").innerHTML = fml(ranked[k].m.formula);
+      }
+    }, 110);
+  }
 
-Promise.all(["molecules","reactions","elements","questions"].map(function(n){return fetch("data/"+n+".json").then(function(r){if(!r.ok)throw new Error(n);return r.json()})}))
-.then(function(d){M=d[0];R=d[1];d[2].forEach(function(e){E[e.symbol]=e});Q=d[3].questions;AX=d[3].axes;SC=d[3].scale;
-var p=partner&&byId(partner);if(p){$("invite").textContent="友だちの分身は「"+p.ja+"」でした。あなたも診断すると、2人の反応がわかります。";$("invite").hidden=false}else partner=null;
-history.replaceState({q:0},"");$("quiz").removeAttribute("aria-busy");render()})
-.catch(function(){$("qt").textContent="データを読み込めませんでした。ページを開き直してください。";$("opts").innerHTML="";$("qn").textContent="";$("prog").hidden=true;$("quiz").removeAttribute("aria-busy")});
+  /* ---------- 結果 ---------- */
+  // 傾向の言い方（-1〜1）
+  function lean(v, ax) {
+    var w = Math.abs(v);
+    if (w < 0.1) return "まんなか";
+    return (w >= 0.7 ? "とても" : w >= 0.35 ? "" : "少し") + '<span class="nw">' + esc(v > 0 ? ax.pos : ax.neg) + "寄り</span>";
+  }
+  // 長い化学式は、画面からはみ出さない大きさまで文字を小さくする
+  function fitFormula() {
+    var f = $("rformula"); f.style.fontSize = "";
+    var px = parseFloat(getComputedStyle(f).fontSize);
+    while (f.scrollWidth > f.clientWidth && px > 18) { px -= 2; f.style.fontSize = px + "px"; }
+  }
+  function pos(v) { return ((1 - v) / 2 * 100).toFixed(1) + "%"; }
+
+  function show(ranked, t) {
+    var top = ranked[0], me = top.m;
+    $("rformula").innerHTML = fml(me.formula);
+    $("rname").textContent = me.ja;
+    $("rstruct").src = "img/mol/" + me.id + ".svg";
+    $("rstruct").alt = me.ja + "の構造の絵";
+    var atoms = C.parseFormula(me.formula);
+    $("relems").innerHTML = Object.keys(atoms).map(function (k) {
+      var e = E[k];
+      return '<div class="el"><small>' + e.number + "</small><b>" + esc(k) + "</b><span>" + esc(e.ja) + "</span><em>×" + atoms[k] + "</em></div>";
+    }).join("");
+    $("rfact").textContent = me.fact;
+    $("rpage").href = pageUrl(me.id);
+    $("rsrc").href = me.src; $("rsrc").textContent = srcText(me.src);
+    $("rtags").innerHTML = t.map(function (v, i) {
+      return "<li>" + (Math.abs(v) < 0.1 ? esc(AX[i].pos) + "と" + esc(AX[i].neg) + "のまんなか" : esc(v > 0 ? AX[i].pos : AX[i].neg)) + "</li>";
+    }).join("");
+    $("result").hidden = false;
+    $("result").classList.remove("pop"); void $("result").offsetWidth; $("result").classList.add("pop");
+    fitFormula();
+    showWhy(ranked, t); showReaction(me); showPartners(me);
+
+    // 共有するのは分子ページ（SNS に分子の絵つきのカードが出る）。入るのは分子の ID だけ。
+    var base = location.href.split(/[?#]/)[0];
+    var url = new URL(pageUrl(me.id) + "?from=share", base).href;
+    var txt = "ぶんしんだんの結果、わたしの分身は「" + me.ja + "」(" + me.formula + ")でした。\nわたしと混ぜたら何が起きる？\n#ぶんしんだん";
+    $("share").href = "https://x.com/intent/post?text=" + encodeURIComponent(txt) + "&url=" + encodeURIComponent(url);
+    $("copy").dataset.url = url;
+    $("shareBox").hidden = false; $("copied").textContent = "";
+    $("live").textContent = "結果が出ました。あなたの分身は、" + me.ja + "です。";
+    $("result").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    $("result").focus({ preventScroll: true });
+  }
+
+  /* ---------- 軸のチャート（8方向のレーダー） ---------- */
+  // 4つの軸それぞれの両はしを、向かい合う方向に置く。外側ほど、その向きに寄っている。
+  function chart(you, mol, name) {
+    var W = 340, H = 300, cx = 170, cy = 150, Rr = 92, n = AX.length, dirs = [];
+    for (var i = 0; i < 2 * n; i++) {
+      var ang = (-90 + i * 180 / n) * Math.PI / 180, ax = AX[i % n], posSide = i < n;
+      dirs.push({ x: Math.cos(ang), y: Math.sin(ang), label: posSide ? ax.pos : ax.neg, you: (1 + (posSide ? 1 : -1) * you[i % n]) / 2, mol: (1 + (posSide ? 1 : -1) * mol[i % n]) / 2 });
+    }
+    function pt(d, r) { return (cx + d.x * Rr * r).toFixed(1) + "," + (cy + d.y * Rr * r).toFixed(1); }
+    function poly(key) { return dirs.map(function (d) { return pt(d, Math.max(0.04, d[key])); }).join(" "); }
+    var s = '<svg class="radar" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc("あなたの回答の傾向と、" + name + "に付けた目印を、4つの軸で重ねた図") + '">';
+    [0.5, 1].forEach(function (r) { s += '<polygon class="ring" points="' + dirs.map(function (d) { return pt(d, r); }).join(" ") + '"/>'; });
+    dirs.forEach(function (d) { s += '<line class="spoke" x1="' + cx + '" y1="' + cy + '" x2="' + pt(d, 1).replace(",", '" y2="') + '"/>'; });
+    s += '<polygon class="pm" points="' + poly("mol") + '"/><polygon class="py" points="' + poly("you") + '"/>';
+    dirs.forEach(function (d) {
+      var lx = cx + d.x * (Rr + 12), ly = cy + d.y * (Rr + 14) + 4;
+      var anchor = Math.abs(d.x) < 0.3 ? "middle" : d.x > 0 ? "start" : "end";
+      s += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="' + anchor + '">' + esc(d.label) + "</text>";
+    });
+    return s + "</svg>";
+  }
+
+  // 「なぜこの分子？」：回答の傾向と分子の目印の比べ方、軸にかかわる回答、2位・3位
+  function showWhy(ranked, t) {
+    var top = ranked[0], me = top.m;
+    var sum = "あなたの回答の傾向と、" + me.ja + "に付けた目印の一致度は " + top.sim + "% で、" + M.length + "種の分子の中でいちばん近い分子でした。";
+    var ties = ranked.filter(function (r) { return r.d === top.d; }).length;
+    if (ties > 1) sum += (ties === 2 ? "2位の" + ranked[1].m.ja + "と" : "ほかに" + (ties - 1) + "種の分子と") + "まったく同じ近さだったので、回答の並びで決めています（同じ答え方なら、いつも同じ結果になります）。";
+    else if (ranked[1].sim >= top.sim - 3) sum += "2位の" + ranked[1].m.ja + "とも近く、答えが少し変わると入れかわるかもしれません。下の「ほかの分身候補」も見てみてください。";
+    $("wsum").textContent = sum;
+    $("wchart").innerHTML = chart(t, me.axes.map(function (a) { return a / SC; }), me.ja);
+    $("waxes").innerHTML = AX.map(function (ax, i) {
+      var moved = [], asked = 0;
+      Q.forEach(function (q, qi) {
+        var x = q.a[0][1][i]; if (!x) return; asked++;
+        var w = B.WEIGHTS[pick[qi]] * x;
+        moved.push("<li>Q" + (qi + 1) + " " + esc(levelLabel(q, pick[qi])) + " → " + (w ? esc(w > 0 ? ax.pos : ax.neg) + (Math.abs(w) > 1 ? "に強く" : "に少し") : "動かさない") + "</li>");
+      });
+      return '<div class="ax"><div class="axh"><span>' + esc(ax.pos) + "</span><b>あなた：" + lean(t[i], ax) + "<br>" + esc(me.ja) + "：" + lean(me.axes[i] / SC, ax) + "</b><span>" + esc(ax.neg) + "</span></div>" +
+        '<div class="bar"><i class="mol" style="left:' + pos(me.axes[i] / SC) + '"></i><i class="you" style="left:' + pos(t[i]) + '"></i></div>' +
+        "<details><summary>この軸にかかわる回答（" + asked + "問）</summary><ul>" + moved.join("") + "</ul></details></div>";
+    }).join("");
+    $("wnext").innerHTML = ranked.slice(1, 4).map(function (r) { return "<li><b>" + molLink(r.m) + "</b> 一致度 " + r.sim + "%</li>"; }).join("");
+    $("why").hidden = false;
+  }
+
+  /* ---------- 2つの分子を混ぜると ---------- */
+  function reactionHtml(r) {
+    return '<p class="eq">' + side(r.lhs) + " → " + side(r.rhs) + '</p><p><span class="kind">' + esc(r.ja) + "｜" + esc(r.kind) + "</span></p>" +
+      '<p class="fact">' + esc(r.note) + (r.needs ? "（" + esc(byId(r.needs).ja) + "も必要です）" : "") + "</p>" + srcLink(r.src);
+  }
+  function elementNames(list) { return list.map(function (k) { return esc(E[k].ja) + "（" + esc(k) + "）"; }).join("・"); }
+
+  // me・friend の相性を HTML にする（whoA・whoB は「あなた」「友だち」などの呼び名）
+  function compatHtml(me, friend, whoA, whoB) {
+    var c = C.compat(me, friend, R, SC), h = "";
+    h += '<div class="mix' + (c.reaction && !calm ? " go" : "") + '">' + tile(me, whoA) + '<span class="plus" aria-hidden="true">＋</span>' + tile(friend, whoB) + "</div>";
+    if (c.reaction) {
+      h += '<h3 class="xt">反応します</h3>' + reactionHtml(c.reaction);
+    } else {
+      h += '<h3 class="xt">記録された反応はありません</h3><p class="eq">' + fml(me.formula) + " + " + fml(friend.formula) + " → ？</p>";
+      if (c.noble) h += '<p class="fact">' + esc(c.noble.ja) + "は貴ガスの仲間で、ほとんど反応しません。おだやかな関係です。</p>" + srcLink("https://en.wikipedia.org/wiki/Chemically_inert");
+      else h += '<p class="fact">このサイトに登録した反応の中には、この' + (c.same ? "分子どうし" : "2つの組み合わせ") + "の反応はありませんでした（登録がないだけで、反応しないという意味ではありません）。</p>";
+    }
+    if (c.common.length) {
+      h += '<h3 class="xt">共通の相手（どちらとも反応する分子）</h3><ul class="clist">' + c.common.slice(0, 4).map(function (x) {
+        var o = byId(x.other);
+        return "<li><b>" + molLink(o) + "</b><br>" + esc(me.ja) + "とは「" + esc(x.ra.ja) + "」、" + esc(friend.ja) + "とは「" + esc(x.rb.ja) + "」</li>";
+      }).join("") + "</ul>" + (c.common.length > 4 ? '<p class="note">ほかに ' + (c.common.length - 4) + "種あります。</p>" : "");
+    }
+    if (!c.same) {
+      h += '<h3 class="xt">ふくまれる元素</h3><p class="fact">' +
+        (c.elements.both.length ? "どちらにも " + elementNames(c.elements.both) + " が入っています。" : "同じ元素は入っていません。") +
+        "原子の数は、" + esc(me.ja) + "が " + c.atoms[0] + "個、" + esc(friend.ja) + "が " + c.atoms[1] + "個です。</p>";
+      h += '<h3 class="xt">この2つになった人の、回答の傾向の近さ</h3><p class="fact">2つの分子に付けた目印の近さは ' + c.markers.sim + "% です。" +
+        AX.map(function (ax, i) {
+          var a = me.axes[i] / SC, b = friend.axes[i] / SC;
+          return '<span class="axline">' + esc(ax.pos) + "⇔" + esc(ax.neg) + "：" + (c.markers.per[i] <= 0.3 ? "近い" : (a > 0) !== (b > 0) && c.markers.per[i] >= 0.8 ? "反対寄り" : "少しちがう") + "</span>";
+        }).join("") + '</p><p class="note">目印は診断用にこのサイトが割り当てたもので、化学的な相性ではありません。</p>';
+    }
+    return h;
+  }
+
+  function showReaction(me) {
+    var box = $("react"); box.hidden = true;
+    var p = partner && byId(partner); if (!p) return;
+    $("xhead").textContent = "あなた（" + me.ja + "）と友だち（" + p.ja + "）を混ぜると";
+    var link = location.href.split(/[?#]/)[0] + "?a=" + encodeURIComponent(p.id) + "&b=" + encodeURIComponent(me.id);
+    $("xbody").innerHTML = compatHtml(me, p, "あなた", "友だち") +
+      '<div class="acts"><a href="https://x.com/intent/post?text=' + encodeURIComponent("ぶんしんだんで、" + me.ja + "と" + p.ja + "を混ぜてみました。\n#ぶんしんだん") + "&url=" + encodeURIComponent(link) + '" target="_blank" rel="noopener">𝕏 2人の結果をポスト</a></div>';
+    box.hidden = false;
+  }
+
+  function showPartners(me) {
+    var list = C.partnersOf(R, me.id);
+    if (!list.length) {
+      $("plist").innerHTML = '<p class="fact">登録した反応の中には、' + esc(me.ja) + "が出てくるものはありません。" + (me.noble ? "貴ガスなので、ほとんど反応しません。" : "") + "</p>";
+    } else {
+      $("plist").innerHTML = list.map(function (x) {
+        var o = byId(x.other);
+        return '<p class="fact pl"><b>' + (x.other === me.id ? "同じ分子どうし" : molLink(o)) + "</b>：「" + esc(x.r.ja) + "」" + esc(x.r.note) + "</p>";
+      }).join("");
+    }
+    $("partners").hidden = false;
+  }
+
+  /* ---------- 画面の切りかえ ---------- */
+  function showQuiz() {
+    clearInterval(revealTimer); revealTimer = null;
+    ["reveal", "result", "why", "react", "partners", "shareBox"].forEach(function (i) { $(i).hidden = true; });
+    $("quiz").hidden = false;
+  }
+  // ブラウザの「戻る」でも1問前に戻れるよう、答えるたびに履歴を1つ積む
+  $("back").onclick = function () { if (cur > 0) history.back(); };
+  window.addEventListener("popstate", function (e) {
+    if (!Q.length) return;
+    var q = e.state && typeof e.state.q === "number" ? e.state.q : 0;
+    if (q >= Q.length && pick.length >= Q.length) { cur = Q.length; showQuiz(); finish(false); return; }
+    cur = Math.min(q, Q.length - 1, pick.length); showQuiz(); render(true);
+  });
+  window.addEventListener("resize", function () { if (!$("result").hidden) fitFormula(); });
+  $("retry").onclick = function () { cur = 0; pick = []; history.pushState({ q: 0 }, ""); showQuiz(); render(true); $("quiz").scrollIntoView({ behavior: calm ? "auto" : "smooth" }); };
+  $("last").onclick = function () { var p = saved(); if (!p) return; pick = p; cur = Q.length; history.pushState({ q: cur }, ""); finish(false); };
+  $("copy").onclick = function () {
+    var u = $("copy").dataset.url;
+    function fallback() { $("copied").textContent = "このリンクを友だちに送ってください：" + u; }
+    if (navigator.share) navigator.share({ title: "ぶんしんだん", text: "わたしと混ぜたら何が起きる？", url: u }).catch(function () {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { $("copied").textContent = "リンクをコピーしました。友だちに送ると、2人の分子の反応が見られます。"; }, fallback);
+    else fallback();
+  };
+
+  /* ---------- 読みこみ ---------- */
+  Promise.all(["molecules", "reactions", "elements", "questions"].map(function (n) {
+    return fetch("data/" + n + ".json").then(function (r) { if (!r.ok) throw new Error(n); return r.json(); });
+  })).then(function (d) {
+    M = d[0]; R = d[1]; d[2].forEach(function (e) { E[e.symbol] = e; });
+    Q = d[3].questions; AX = d[3].axes; SC = d[3].scale;
+    var p = partner && byId(partner), b = pairB && byId(pairB);
+    if (p && b) {
+      // 2つの分子を並べて見るリンク：診断しなくても、2つの反応が見られる
+      $("pvhead").textContent = p.ja + "と" + b.ja + "を混ぜると";
+      $("pvbody").innerHTML = compatHtml(b, p, "ひとりめ", "ふたりめ");
+      $("pairview").hidden = false;
+    }
+    if (p) { $("invite").textContent = "友だちの分身は「" + p.ja + "」でした。あなたも診断すると、2人の反応がわかります。"; $("invite").hidden = false; }
+    else partner = null;
+    history.replaceState({ q: 0 }, "");
+    $("quiz").removeAttribute("aria-busy");
+    render();
+  }).catch(function () {
+    $("qt").textContent = "データを読み込めませんでした。ページを開き直してください。";
+    $("opts").innerHTML = ""; $("qn").textContent = ""; $("prog").hidden = true;
+    $("quiz").removeAttribute("aria-busy");
+  });
 })();
