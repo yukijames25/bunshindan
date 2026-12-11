@@ -1,0 +1,10 @@
+[
+ {"symbol":"H","number":1,"ja":"水素","en":"Hydrogen"},
+ {"symbol":"He","number":2,"ja":"ヘリウム","en":"Helium"},
+ {"symbol":"C","number":6,"ja":"炭素","en":"Carbon"},
+ {"symbol":"N","number":7,"ja":"窒素","en":"Nitrogen"},
+ {"symbol":"O","number":8,"ja":"酸素","en":"Oxygen"},
+ {"symbol":"Na","number":11,"ja":"ナトリウム","en":"Sodium"},
+ {"symbol":"Cl","number":17,"ja":"塩素","en":"Chlorine"},
+ {"symbol":"Ca","number":20,"ja":"カルシウム","en":"Calcium"}
+]
