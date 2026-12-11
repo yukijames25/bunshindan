@@ -1,0 +1,14 @@
+<svg role='img' version='1.1'
+xmlns='http://www.w3.org/2000/svg'
+width='360px' height='240px' viewBox='0 0 360 240'>
+<path d='M 169.5,148.9 L 137.5,130.4' style='fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 137.5,130.4 L 105.5,112.0' style='fill:none;fill-rule:evenodd;stroke:#FF0000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 169.5,133.9 L 144.0,119.1' style='fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 144.0,119.1 L 112.0,100.7' style='fill:none;fill-rule:evenodd;stroke:#FF0000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 169.5,148.9 L 201.5,130.4' style='fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 201.5,130.4 L 233.6,112.0' style='fill:none;fill-rule:evenodd;stroke:#FF0000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 167.9,148.0 L 169.5,148.9 L 171.1,148.0' style='fill:none;stroke:#000000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10;stroke-opacity:1;' />
+<path d='M 89.0 99.8 Q 89.0 95.4, 91.2 92.9 Q 93.4 90.5, 97.5 90.5 Q 101.5 90.5, 103.7 92.9 Q 105.9 95.4, 105.9 99.8 Q 105.9 104.3, 103.7 106.9 Q 101.5 109.4, 97.5 109.4 Q 93.4 109.4, 91.2 106.9 Q 89.0 104.3, 89.0 99.8 M 97.5 107.3 Q 100.3 107.3, 101.8 105.4 Q 103.3 103.5, 103.3 99.8 Q 103.3 96.2, 101.8 94.4 Q 100.3 92.6, 97.5 92.6 Q 94.6 92.6, 93.1 94.4 Q 91.6 96.2, 91.6 99.8 Q 91.6 103.5, 93.1 105.4 Q 94.6 107.3, 97.5 107.3' fill='#FF0000'/>
+<path d='M 236.4 105.5 Q 236.4 101.1, 238.6 98.6 Q 240.8 96.1, 244.9 96.1 Q 249.0 96.1, 251.1 98.6 Q 253.3 101.1, 253.3 105.5 Q 253.3 110.0, 251.1 112.5 Q 248.9 115.0, 244.9 115.0 Q 240.8 115.0, 238.6 112.5 Q 236.4 110.0, 236.4 105.5 M 244.9 112.9 Q 247.7 112.9, 249.2 111.1 Q 250.7 109.2, 250.7 105.5 Q 250.7 101.9, 249.2 100.0 Q 247.7 98.2, 244.9 98.2 Q 242.1 98.2, 240.5 100.0 Q 239.0 101.8, 239.0 105.5 Q 239.0 109.2, 240.5 111.1 Q 242.1 112.9, 244.9 112.9' fill='#FF0000'/>
+<path d='M 256.2 96.3 L 258.7 96.3 L 258.7 104.2 L 268.1 104.2 L 268.1 96.3 L 270.6 96.3 L 270.6 114.7 L 268.1 114.7 L 268.1 106.2 L 258.7 106.2 L 258.7 114.7 L 256.2 114.7 L 256.2 96.3' fill='#FF0000'/>
+</svg>

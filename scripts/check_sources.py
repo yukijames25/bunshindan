@@ -26,16 +26,16 @@ def fetch(url):
     if url in _cache:
         return _cache[url]
     last = None
-    for attempt in range(4):
+    for attempt in range(6):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "bunshindan-verify (source check)"})
             with urllib.request.urlopen(req, timeout=40) as res:
                 _cache[url] = res.read().decode("utf-8", errors="replace")
-                time.sleep(0.2)
+                time.sleep(1.0)  # ウィキペディアに負担をかけないよう、1秒あける
                 return _cache[url]
         except Exception as e:  # noqa: BLE001
             last = e
-            time.sleep(2 + 3 * attempt)
+            time.sleep(5 + 10 * attempt)  # 429（混みあい）のときは長めに待つ
     raise RuntimeError(f"{url}: {last}")
 
 

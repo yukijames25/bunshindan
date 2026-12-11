@@ -2,7 +2,7 @@
 
 目印は分子の化学的な性質とは関係なく、診断の結果がなるべく偏らないように置く。
 「軸ごとの合計」ごとの出やすさ（respondents.py のモデル）を重みにした点の集まりを、
-重みつき k-means（ロイド法）で分子の数だけの代表点にまとめ、0.1 刻みに丸めて各分子に割り当てる。
+重みつき k-means（ロイド法）で分子の数だけの代表点にまとめ、1/scale 刻み（いまは 0.05 刻み）に丸めて各分子に割り当てる。
 乱数は使わないので、何度実行しても同じ結果になる。
 
 使い方: pip install numpy && python scripts/assign_axes.py   （data/molecules.json の axes を書き換える）
@@ -47,7 +47,7 @@ def kmeans(pts, w, k, rounds=300):
 
 
 def snap(cent, K):
-    """0.1 刻みに丸め、重なったら少しずらして全分子で違う位置にする。"""
+    """1/K 刻みに丸め、重なったら少しずらして全分子で違う位置にする。"""
     used, out = set(), []
     for c in cent:
         v = tuple(int(max(-K, min(K, round(float(x) * K)))) for x in c)
