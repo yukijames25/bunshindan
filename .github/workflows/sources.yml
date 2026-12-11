@@ -1,0 +1,21 @@
+name: sources
+
+# 出典ページに原文（quote）がまだあるかを確かめる。
+# ウィキペディアは確かめた版（rev）で照らし合わせるので結果は変わりにくいが、
+# ほかのサイトは書きかわることがあるので、週に1回と、手で動かしたときに見る。
+# 数分かかり、相手のサイトの混み具合で落ちることもあるので、PR の必須チェックにはしていない。
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+jobs:
+  check-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/check_sources.py
