@@ -1,7 +1,8 @@
 name: check
+# 非公開リポジトリでは Actions の実行に支払いの設定が要るので、手で動かすときだけ実行する
+# （GitHub の Actions タブ →「check」→「Run workflow」）
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 jobs:
   check:
     runs-on: ubuntu-latest
