@@ -96,6 +96,12 @@ class MoleculeTest(unittest.TestCase):
             self.assertTrue(m["fact"] and m["ja"] and m["en"], m["id"])
             self.assertLessEqual(len(m["fact"]), 50, f"{m['id']}: 豆知識は短く")
             parse(m["formula"])
+            # PubChem の番号と構造（scripts/fetch_pubchem.py が入れ、verify_pubchem.py が確かめる）
+            self.assertIsInstance(m["cid"], int, m["id"])
+            self.assertTrue(m["smiles"], m["id"])
+
+    def test_unique_cid(self):
+        self.assertEqual(len({m["cid"] for m in MOLECULES}), len(MOLECULES), "同じ PubChem CID の分子が2つあります")
 
     def test_noble_flag(self):
         for m in MOLECULES:

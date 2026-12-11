@@ -1,0 +1,8 @@
+<svg role='img' version='1.1'
+xmlns='http://www.w3.org/2000/svg'
+width='360px' height='240px' viewBox='0 0 360 240'>
+<path d='M 110.5,119.5 L 155.7,119.5' style='fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 155.7,119.5 L 201.0,119.5' style='fill:none;fill-rule:evenodd;stroke:#FF0000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 204.4 119.6 Q 204.4 113.8, 207.3 110.6 Q 210.1 107.3, 215.5 107.3 Q 220.8 107.3, 223.7 110.6 Q 226.5 113.8, 226.5 119.6 Q 226.5 125.4, 223.6 128.8 Q 220.8 132.1, 215.5 132.1 Q 210.2 132.1, 207.3 128.8 Q 204.4 125.5, 204.4 119.6 M 215.5 129.3 Q 219.2 129.3, 221.1 126.9 Q 223.1 124.4, 223.1 119.6 Q 223.1 114.9, 221.1 112.5 Q 219.2 110.1, 215.5 110.1 Q 211.8 110.1, 209.8 112.4 Q 207.8 114.8, 207.8 119.6 Q 207.8 124.4, 209.8 126.9 Q 211.8 129.3, 215.5 129.3' fill='#FF0000'/>
+<path d='M 230.3 107.6 L 233.5 107.6 L 233.5 117.8 L 245.9 117.8 L 245.9 107.6 L 249.1 107.6 L 249.1 131.7 L 245.9 131.7 L 245.9 120.6 L 233.5 120.6 L 233.5 131.7 L 230.3 131.7 L 230.3 107.6' fill='#FF0000'/>
+</svg>
