@@ -21,7 +21,13 @@ def draw(smiles):
     from rdkit.Chem import rdDepictor
     from rdkit.Chem.Draw import rdMolDraw2D
 
-    mol = Chem.MolFromSmiles(smiles)
+    if smiles == "[HH]":
+        # 水素分子。PubChem の書き方のままだと「HH」と1つの文字のように描かれるので、H−H と線でつないで描く
+        params = Chem.SmilesParserParams()
+        params.removeHs = False
+        mol = Chem.MolFromSmiles("[H][H]", params)
+    else:
+        mol = Chem.MolFromSmiles(smiles)
     if mol is None:
         raise ValueError(f"SMILES を読めません: {smiles}")
     rdDepictor.SetPreferCoordGen(False)

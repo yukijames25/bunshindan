@@ -23,17 +23,25 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<a class="skip" href="#main">本文へ進む</a>
 <header>
-<div class="wrap" style="padding-top:34px;text-align:center">
+<div class="wrap hero">
 <p class="kicker">16問・約2分</p>
-<h1>ぶんしん<span style="color:var(--a)">だん</span></h1>
+<h1>ぶんしん<span>だん</span></h1>
 <p class="lead">あなたの分身は、どの分子？<br>実在する分子だけから、1つを選びます。</p>
-<p class="lead" id="invite" hidden style="margin-top:10px;font-weight:800;color:var(--a2t)"></p>
+<p class="lead invite" id="invite" hidden></p>
 </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main">
 <p class="sr" id="live" aria-live="polite"></p>
+
+<section class="card res" id="pairview" hidden aria-labelledby="pvhead">
+<h2 class="qn" id="pvhead">この2つの分子を混ぜると</h2>
+<div id="pvbody"></div>
+<p class="note">あなたも診断すると、自分の分身とこの分子の反応が見られます。</p>
+</section>
+
 <section class="card" id="quiz" aria-busy="true">
 <div class="prog" id="prog" role="progressbar" aria-label="進み具合" aria-valuemin="1" aria-valuemax="16" aria-valuenow="1"><i id="pbar"></i></div>
 <p class="qn" id="qn">Q1 / 16</p>
@@ -41,40 +49,48 @@
 <div id="opts"><p class="note" id="loading">質問を読み込んでいます。少しお待ちください。</p></div>
 <p class="note" id="hint" hidden>どちらに近いかを、5段階で選んでください（数字キーの 1〜5 でも選べます）。</p>
 <button class="link" id="back" type="button" hidden>ひとつ前に戻る</button>
+<button class="link" id="last" type="button" hidden>前回の結果を見る</button>
+</section>
+
+<section class="card res" id="reveal" hidden aria-labelledby="vhead">
+<h2 class="qn" id="vhead">分身をさがしています</h2>
+<div class="vbars" id="vbars" aria-hidden="true"></div>
+<p class="formula roulette" id="vformula" aria-hidden="true">？</p>
+<p class="note" id="vstep">回答の傾向をまとめています…</p>
+<button class="link" id="skip" type="button">すぐに結果を見る</button>
 </section>
 
 <section class="card res" id="result" hidden tabindex="-1" aria-labelledby="rhead">
 <h2 class="qn" id="rhead">あなたの分身は</h2>
 <p class="formula" id="rformula"></p>
 <p class="mname" id="rname"></p>
+<figure class="struct"><img id="rstruct" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="360" height="240" alt=""><figcaption>原子のつながり方（PubChem の構造データをもとに描いた図）</figcaption></figure>
 <div class="elems" id="relems"></div>
 <p class="fact" id="rfact"></p>
 <p class="src">出典：<a id="rsrc" href="#" target="_blank" rel="noopener"></a></p>
-<p class="src"><a id="rpage" href="zukan/">この分子のページ（構造の絵と反応）を見る</a></p>
-<ul class="tags" id="rtags"></ul>
-<p class="note">あなたの回答の傾向です。分子の性質とは関係ありません。</p>
+<p class="src"><a id="rpage" href="zukan/">この分子のページ（反応と出典）を見る</a></p>
+<ul class="tags" id="rtags" aria-label="あなたの回答の傾向"></ul>
+<p class="note">タグはあなたの回答の傾向です。分子の性質とは関係ありません。</p>
 </section>
 
-<section class="card" id="why" hidden>
-<h2 class="qn">なぜこの分子になったの？</h2>
+<section class="card" id="why" hidden aria-labelledby="whead">
+<h2 class="qn" id="whead">なぜこの分子になったの？</h2>
 <p class="fact" id="wsum"></p>
-<p class="legend"><i></i>あなたの回答の傾向<i class="m"></i>この分子に付けた傾向</p>
+<div id="wchart"></div>
+<p class="legend"><i></i>あなたの回答の傾向<i class="m"></i>この分子に付けた目印</p>
 <div id="waxes"></div>
-<h3 class="qn" style="margin-top:14px">ほかの分身候補（次に近かった分子）</h3>
+<h3 class="qn sub">ほかの分身候補（次に近かった分子）</h3>
 <ol class="next" id="wnext"></ol>
-<p class="note">分子ごとの傾向は、診断のためにこのサイトが割り当てた目印です。分子の化学的な性質から決めたものではありません。</p>
+<p class="note">分子ごとの目印は、診断のためにこのサイトが割り当てたものです。分子の化学的な性質から決めたものではありません。</p>
 </section>
 
-<section class="card res" id="react" hidden>
-<h2 class="qn" id="xhead"></h2>
-<p class="eq" id="xeq"></p>
-<p id="xkind"></p>
-<p class="fact" id="xnote"></p>
-<p class="src" id="xsrcwrap">出典：<a id="xsrc" href="#" target="_blank" rel="noopener"></a></p>
+<section class="card res" id="react" hidden aria-labelledby="xhead">
+<h2 class="qn" id="xhead">友だちの分子と混ぜると</h2>
+<div id="xbody"></div>
 </section>
 
-<section class="card" id="partners" hidden>
-<h2 class="qn">あなたの分子が反応する相手</h2>
+<section class="card" id="partners" hidden aria-labelledby="phead">
+<h2 class="qn" id="phead">あなたの分子が反応する相手</h2>
 <div id="plist"></div>
 <p class="note">このサイトに登録した、出典のある反応だけを出しています。</p>
 </section>
@@ -84,17 +100,18 @@
 <a class="x" id="share" href="https://x.com/intent/post" target="_blank" rel="noopener">𝕏 結果をポスト</a>
 <button class="p" id="copy" type="button">友だちと反応させる</button>
 </div>
-<p class="note" id="copied" style="text-align:center;word-break:break-all" aria-live="polite"></p>
+<p class="note center" id="copied" aria-live="polite"></p>
 <div class="acts"><button id="retry" type="button">もう一度診断</button></div>
 </section>
 </main>
 
 <footer>
-<p style="margin:0 0 8px"><a href="zukan/" style="display:inline-block;padding:12px">分子図鑑（全部の分子を見る）</a></p>
-<p style="margin:0">分子と反応は、実在するものだけを出典つきで載せています。化学式はPubChemと照合しています。<br>回答はどこにも送られません。友だちに送るリンクには、あなたの分子の名前だけが入ります。</p>
+<p><a class="flink" href="zukan/">分子図鑑（全部の分子を見る）</a></p>
+<p>分子と反応は、実在するものだけを出典つきで載せています。化学式は PubChem と照合しています。<br>回答はどこにも送られません。友だちに送るリンクには、分子の名前だけが入ります。</p>
 </footer>
 
 <script src="logic.js"></script>
+<script src="js/compat.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
