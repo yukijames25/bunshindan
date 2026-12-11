@@ -24,3 +24,17 @@ jobs:
           test -z "$(git status --porcelain)"
       - name: PubChem と照合
         run: python scripts/verify_pubchem.py
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 道具を入れる（axe-core・Playwright・Chromium）
+        run: |
+          npm ci
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+      - name: 画面のテスト（診断・共有・相性・図鑑・オフライン・キーボード・読み上げ・はみ出し）
+        run: npm run e2e

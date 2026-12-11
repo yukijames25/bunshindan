@@ -8,6 +8,12 @@
     return s.replace(/[０-９Ａ-Ｚａ-ｚ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
       .replace(/[₀-₉]/g, function (c) { return String(c.charCodeAt(0) - 0x2080); }).trim();
   }
+  var chips = [].slice.call(document.querySelectorAll(".chip")), cat = "";
+  function setCat(c) {
+    cat = chips.some(function (b) { return b.dataset.c === c; }) ? c : "";
+    chips.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.c === cat)); });
+  }
+  chips.forEach(function (b) { b.addEventListener("click", function () { setCat(b.dataset.c); apply(); }); });
   function apply() {
     var raw = norm(q.value), low = raw.toLowerCase(), shown = 0;
     // 「Na」「Cl」のように元素記号そのものなら、その元素を含む分子だけを出す（大文字小文字を区別する。
@@ -15,14 +21,16 @@
     function has(li) { return (" " + li.dataset.e + " ").indexOf(" " + raw + " ") >= 0; }
     var element = /^[A-Z][a-z]?$/.test(raw) && items.some(has);
     items.forEach(function (li) {
-      var hit = !low || (element ? has(li) : li.dataset.k.indexOf(low) >= 0);
+      var hit = (!cat || li.dataset.c === cat) && (!low || (element ? has(li) : li.dataset.k.indexOf(low) >= 0));
       li.hidden = !hit; if (hit) shown++;
     });
-    count.textContent = low ? (element ? "元素 " + raw + " を含む分子が " : "「" + raw + "」で ") + shown + "種見つかりました。" : items.length + "種を表示しています。";
+    var label = cat ? chips.filter(function (b) { return b.dataset.c === cat; })[0].firstChild.textContent.trim() + "の中で、" : "";
+    count.textContent = label + (low ? (element ? "元素 " + raw + " を含む分子が " : "「" + raw + "」で ") + shown + "種見つかりました。" : shown + "種を表示しています。");
     none.hidden = shown > 0;
   }
   q.addEventListener("input", apply);
   var init = new URLSearchParams(location.search).get("q");
   if (init) { q.value = init; }
+  setCat(new URLSearchParams(location.search).get("c") || "");
   apply();
 })();

@@ -1,0 +1,13 @@
+{
+  "name": "bunshindan",
+  "private": true,
+  "description": "ぶんしんだん：実在する分子から「分身」を選ぶ化学式診断（テスト用の道具だけを入れる。サイト自体は依存なし）",
+  "scripts": {
+    "test": "node --test tests/unit/*.test.mjs",
+    "e2e": "node --test --test-concurrency=1 tests/e2e/*.test.mjs",
+    "images": "node scripts/make-images.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "^4.10.0"
+  }
+}

@@ -86,8 +86,14 @@ def main():
             continue
         theirs = parse(props["MolecularFormula"].replace("+", "").replace("-", ""))
         if name in name_cid and name_cid[name] != props["CID"]:
-            errors.append(f"{name}: データの CID {name_cid[name]} / PubChem で名前を引くと CID {props['CID']}")
-        elif theirs != parse(formula):
+            # 同じ名前に PubChem の番号がいくつもあるとき（例: heme）は、データの番号がその中にあればよい
+            cids = get(f"{API}/compound/name/{q}/cids/JSON")["IdentifierList"]["CID"]
+            if name_cid[name] not in cids:
+                errors.append(f"{name}: データの CID {name_cid[name]} は、PubChem でこの名前を引いた結果 {cids} にありません")
+                continue
+            print(f"OK  {name:20} {formula:12} PubChem CID {name_cid[name]}（この名前の {len(cids)} 件のうちの1つ）")
+            continue
+        if theirs != parse(formula):
             errors.append(f"{name}: データ {formula} / PubChem {props['MolecularFormula']} (CID {props['CID']})")
         else:
             print(f"OK  {name:20} {formula:12} PubChem CID {props['CID']} {props['MolecularFormula']}")
