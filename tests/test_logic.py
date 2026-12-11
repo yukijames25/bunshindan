@@ -1,72 +1,47 @@
-"""診断の計算のテスト（通信なし）。
+"""診断の計算のテスト（通信なし。numpy が必要）。
 
-logic.js と同じ計算を Python で書き、
-- 全回答パターン（2^質問数）で、どの分子も1回以上は結果になること
-- 実際の人の答え方に近いモデル（scripts/respondents.py）で、結果が偏りすぎないこと
-- Node があれば、logic.js の結果と Python の結果が全パターンで一致すること
-を確かめる。
+5段階・16問だと答え方は 5^16 通り（約1500億）あって全部は試せない。結果を決めるのは「軸ごとの合計」だけなので、
+合計の組（約16万通り）を全部調べる。
+- どの分子も、どれかの合計でいちばん近い分子になる（到達できる）
+- 実際の人の答え方に近いモデル（scripts/respondents.py）で、結果が偏りすぎない
+- logic.js の結果と Python（scripts/diagnosis.py）の結果が、たくさんの答え方で一致する
+- 答え直したときの安定性（scripts/stability.py）が、README に書いた数字から外れていない
 """
-import itertools
 import json
-import math
 import pathlib
 import shutil
 import subprocess
 import sys
 import unittest
-from collections import Counter
+
+import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from respondents import pattern_weights  # noqa: E402
-
-
-def load(name):
-    return json.loads((ROOT / "data" / name).read_text(encoding="utf-8"))
-
+import respondents  # noqa: E402
+import stability  # noqa: E402
+from assign_axes import assign, weighted_points  # noqa: E402
+from diagnosis import W, WEIGHTS, counts, load, nearest, rank, tally  # noqa: E402
 
 MOLECULES = load("molecules.json")
 QDATA = load("questions.json")
 QUESTIONS = QDATA["questions"]
 N_AXES = len(QDATA["axes"])
 K = QDATA["scale"]
+AXES = np.array([m["axes"] for m in MOLECULES]) / K
 
 
-def tally(vectors):
-    s, c = [0] * N_AXES, [0] * N_AXES
-    for v in vectors:
-        for i, x in enumerate(v):
-            if x:
-                s[i] += x
-                c[i] += 1
-    return s, c
-
-
-def rank(picks):
-    vectors = [QUESTIONS[i]["a"][p][1] for i, p in enumerate(picks)]
-    s, c = tally(vectors)
-    L = 1
-    for n in c:
-        n = n or 1
-        L = L // math.gcd(L, n) * n
-    h = 0
-    for p in picks:
-        h = (h * 2 + (1 if p else 0)) & 0xFFFFFFFF  # logic.js と同じく 32 ビットに収める
-    rows = []
-    for i, m in enumerate(MOLECULES):
-        d = 0
-        for a, (si, ci) in enumerate(zip(s, c)):
-            ci = ci or 1
-            x = m["axes"][a] * L - si * (L // ci) * K
-            d += x * x
-        key = ((h ^ (i + 1)) * 2654435761) & 0xFFFFFFFF
-        rows.append((d, key, m["id"]))
-    rows.sort()
-    return [r[2] for r in rows]
-
-
-def all_picks():
-    return itertools.product((0, 1), repeat=len(QUESTIONS))
+def sample_picks(n):
+    """決まった並びの「でたらめな答え方」n 通り（乱数ライブラリに頼らない線形合同法）と、端の答え方。"""
+    out = [[p] * len(QUESTIONS) for p in range(5)]
+    x = 12345
+    for _ in range(n):
+        row = []
+        for _q in QUESTIONS:
+            x = (x * 1103515245 + 12345) & 0x7FFFFFFF
+            row.append((x >> 16) % 5)
+        out.append(row)
+    return out
 
 
 class QuestionTest(unittest.TestCase):
@@ -79,82 +54,185 @@ class QuestionTest(unittest.TestCase):
                 self.assertTrue(text)
                 self.assertEqual(len(vec), N_AXES, q["q"])
                 self.assertTrue(all(x in (-1, 0, 1) for x in vec), q["q"])
-            # 2つの答えは、同じ軸を逆向きに動かす
+            # 左右の答えは、同じ軸を逆向きに動かす
             self.assertEqual([-x for x in q["a"][0][1]], q["a"][1][1], q["q"])
+            self.assertNotEqual(q["a"][0][0], q["a"][1][0], q["q"])
 
-    def test_each_axis_is_measured_enough(self):
-        counts = [sum(1 for q in QUESTIONS if q["a"][0][1][i]) for i in range(N_AXES)]
-        for i, n in enumerate(counts):
-            self.assertGreaterEqual(n, 4, f"軸{i}を動かす質問が{n}問しかない")
-            # 奇数なら、その軸の傾向がちょうど0（どちらでもない）にならない
-            self.assertEqual(n % 2, 1, f"軸{i}を動かす質問の数が偶数")
+    def test_each_axis_is_measured_equally(self):
+        c = counts(QUESTIONS, N_AXES)
+        self.assertGreaterEqual(min(c), 4, c)
+        self.assertEqual(len(set(c)), 1, f"軸ごとの質問数がそろっていません: {c}")
+
+    def test_answer_order_is_mixed(self):
+        # どの軸も、左の答えが pos 側の質問と neg 側の質問の両方がある（左ばかり選ぶ人が片側に偏らない）
+        for i in range(N_AXES):
+            signs = {q["a"][0][1][i] for q in QUESTIONS if q["a"][0][1][i]}
+            self.assertEqual(signs, {1, -1}, f"軸{i}")
 
     def test_axes_labels(self):
         for ax in QDATA["axes"]:
             self.assertTrue(ax["pos"] and ax["neg"])
 
+    def test_weights_match_logic_js(self):
+        src = (ROOT / "logic.js").read_text(encoding="utf-8")
+        self.assertIn("var WEIGHTS = [2, 1, 0, -1, -2], W = 2;", src)
+        self.assertEqual((WEIGHTS, W), ((2, 1, 0, -1, -2), 2))
+        self.assertEqual(respondents.WEIGHTS, WEIGHTS)
+
+
+class ModelTest(unittest.TestCase):
+    def test_answer_probs(self):
+        for z in (-3, -1, 0, 0.4, 2.5):
+            p = respondents.answer_probs(z)
+            self.assertAlmostEqual(sum(p), 1)
+            self.assertTrue(all(x > 0 for x in p))
+            # 向きを逆にすると、答えの並びも逆になる
+            for a, b in zip(p, reversed(respondents.answer_probs(-z))):
+                self.assertAlmostEqual(a, b)
+        p = respondents.answer_probs(respondents.BETA)
+        self.assertGreater(p[0] + p[1], 0.7)   # 傾向がはっきりした人は、だいたい自分の側に答える
+
+    def test_state_weights_match_brute_force_on_a_small_quiz(self):
+        # 小さい診断（4問・2軸）なら全部の答え方を数えられる。まとめて数える方法と同じになるか。
+        import itertools
+        qs = [{"a": [["", v], ["", [-x for x in v]]]} for v in ([1, 0], [-1, 0], [1, 1], [0, -1])]
+        want = {}
+        for th in itertools.product(respondents.THETAS, repeat=2):
+            for picks in itertools.product(range(5), repeat=len(qs)):
+                p = 1.0
+                for q, k in zip(qs, picks):
+                    z = respondents.BETA * sum(a * t for a, t in zip(q["a"][0][1], th))
+                    p *= respondents.answer_probs(z)[k]
+                s = tuple(tally(qs, picks, 2)[0])
+                want[s] = want.get(s, 0.0) + p / len(respondents.THETAS) ** 2
+        got = respondents.state_weights(qs, 2)
+        self.assertEqual(set(got), set(want))
+        for s in want:
+            self.assertAlmostEqual(got[s], want[s], places=12)
+
 
 class ReachTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        tops = [rank(p)[0] for p in all_picks()]
-        cls.results = Counter(tops)
-        cls.realistic = Counter()
-        for top, w in zip(tops, pattern_weights(QUESTIONS, N_AXES)):
-            cls.realistic[top] += w
+        cls.pts, cls.w = weighted_points(QUESTIONS, N_AXES)
+        order, d = nearest(cls.pts, AXES)
+        cls.top = order[:, 0]
+        cls.realistic = np.bincount(cls.top, weights=cls.w, minlength=len(MOLECULES))
+        cls.uniform = np.bincount(cls.top, minlength=len(MOLECULES)) / len(cls.pts)
+        # まったく同じ距離の分子が2つ以上ある合計（結果が答えの並びで決まる）の割合
+        best = np.sort(d, axis=1)[:, :2]
+        cls.tie_share = float(cls.w[np.isclose(best[:, 0], best[:, 1], atol=1e-12)].sum())
+
+    def test_weights_cover_all_people(self):
+        self.assertAlmostEqual(float(self.w.sum()), 1.0, places=9)
+        self.assertGreater(len(self.pts), 100_000)
 
     def test_every_molecule_is_reachable(self):
-        missing = [m["id"] for m in MOLECULES if m["id"] not in self.results]
+        missing = [m["id"] for m, n in zip(MOLECULES, self.uniform) if n == 0]
         self.assertEqual(missing, [], "どの答え方でも出てこない分子があります")
 
     def test_axes_vectors_are_unique(self):
-        seen = Counter(tuple(m["axes"]) for m in MOLECULES)
-        self.assertEqual([k for k, v in seen.items() if v > 1], [])
-
-    def test_results_are_balanced_for_realistic_answers(self):
-        # 実際の人の答え方に近いモデルで、どの分子も出やすさが均等（1/65 ≒ 1.5%）から離れすぎない
-        total = sum(self.realistic.values())
-        share = {k: v / total for k, v in self.realistic.items()}
-        top = max(share.values())
-        low = min(share.get(m["id"], 0.0) for m in MOLECULES)
-        self.assertLess(top, 0.03, f"1つの分子が {top:.1%} の人に出ます")
-        self.assertGreater(low, 0.005, f"{low:.2%} の人にしか出ない分子があります")
-
-    def test_results_are_not_too_skewed_for_uniform_answers(self):
-        # 目安：どの答え方も同じ確率だとしても、1つの分子に集中しすぎない（目印は上のモデルに合わせて置く）
-        top = max(self.results.values()) / sum(self.results.values())
-        self.assertLess(top, 0.06, f"1つの分子が {top:.1%} の答え方で出ます")
+        self.assertEqual(len({tuple(m["axes"]) for m in MOLECULES}), len(MOLECULES))
 
     def test_axes_range(self):
         for m in MOLECULES:
             self.assertEqual(len(m["axes"]), N_AXES, m["id"])
             self.assertTrue(all(isinstance(a, int) and -K <= a <= K for a in m["axes"]), m["id"])
 
+    def test_results_are_balanced_for_realistic_answers(self):
+        # 実際の人の答え方に近いモデルで、どの分子も出やすさが均等（1/分子数）の 0.5倍〜2倍に収まる
+        even = 1 / len(MOLECULES)
+        top, low = float(self.realistic.max()), float(self.realistic.min())
+        self.assertLess(top, 2 * even, f"1つの分子が {top:.2%} の人に出ます（均等なら {even:.2%}）")
+        self.assertGreater(low, 0.5 * even, f"{low:.2%} の人にしか出ない分子があります（均等なら {even:.2%}）")
+
+    def test_results_are_not_too_skewed_for_uniform_sums(self):
+        # 目安：合計の組がどれも同じ確率だとしても、1つの分子に集中しすぎない（目印は上のモデルに合わせて置く）
+        self.assertLess(float(self.uniform.max()), 6 / len(MOLECULES))
+
+    def test_ties_are_rare(self):
+        self.assertLess(self.tie_share, 0.05, f"同じ近さの分子が並ぶ人が {self.tie_share:.1%} います")
+
+    def test_axes_are_what_assign_axes_produces(self):
+        # data/molecules.json の目印は、assign_axes.py が置いたそのままのもの（手で動かしていない）
+        want = assign(QUESTIONS, N_AXES, len(MOLECULES), K)
+        self.assertEqual([m["axes"] for m in MOLECULES], want, "python scripts/assign_axes.py を動かしてください")
+
+
+class RankTest(unittest.TestCase):
+    def test_extreme_answers(self):
+        # 全部まんなかなら傾向は全部0、全部「左にとても近い」なら左の答えの向きの合計
+        s, c = tally(QUESTIONS, [2] * len(QUESTIONS), N_AXES)
+        self.assertEqual(s, [0] * N_AXES)
+        s, c = tally(QUESTIONS, [0] * len(QUESTIONS), N_AXES)
+        self.assertEqual(s, [W * sum(q["a"][0][1][i] for q in QUESTIONS) for i in range(N_AXES)])
+
+    def test_rank_agrees_with_numpy_version(self):
+        c = counts(QUESTIONS, N_AXES)
+        for picks in sample_picks(300):
+            s, _ = tally(QUESTIONS, picks, N_AXES)
+            order, d = nearest([[s[i] / (W * c[i]) for i in range(N_AXES)]], AXES)
+            ids = rank(MOLECULES, QUESTIONS, picks, N_AXES, K)
+            best = np.sort(d[0])
+            if not np.isclose(best[0], best[1], atol=1e-12):   # 同じ距離のときは並べ方が違ってよい
+                self.assertEqual(ids[0], MOLECULES[order[0, 0]]["id"], picks)
+
+    def test_same_answers_same_result(self):
+        p = sample_picks(1)[-1]
+        self.assertEqual(rank(MOLECULES, QUESTIONS, p, N_AXES, K), rank(MOLECULES, QUESTIONS, list(p), N_AXES, K))
+
+
+class StabilityTest(unittest.TestCase):
+    """README の「答え直したときの安定性」の表が、いまのデータで測った数字と同じか。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.report = stability.report()
+
+    def test_five_levels_are_more_stable_than_two(self):
+        rows = self.report["rows"]
+        for rho in stability.RHOS:
+            two = next(r for r in rows if r["rho"] == rho and r["levels"] == 2)
+            five = next(r for r in rows if r["rho"] == rho and r["levels"] == 5 and r["molecules"] == two["molecules"])
+            for key in ("same_top1", "retest_in_top3", "same_4_axis_labels"):
+                self.assertGreater(five[key], two[key], f"RHO={rho} {key}")
+            self.assertLess(five["mean_axis_shift"], two["mean_axis_shift"], f"RHO={rho}")
+
+    def test_readme_numbers_are_current(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for r in self.report["rows"]:
+            line = f"| {r['rho']} | {r['label']} | {r['same_top1']:.1%} | {r['retest_in_top3']:.1%} | {r['same_4_axis_labels']:.1%} | {r['mean_axis_shift']:.2f} |"
+            self.assertTrue(line in readme, f"README にこの行がありません（python scripts/stability.py の表を貼り直してください）: {line}")
+
 
 @unittest.skipUnless(shutil.which("node"), "node がないので logic.js との突き合わせを省略")
 class NodeAgreementTest(unittest.TestCase):
     def test_logic_js_matches_python(self):
+        picks = sample_picks(20000)
         script = """
 const B=require(process.argv[1]);
 const M=require(process.argv[2]), Q=require(process.argv[3]);
-const n=Q.questions.length, out=[];
-for(let x=0;x<(1<<n);x++){
-  const picks=[];for(let i=n-1;i>=0;i--)picks.push((x>>i)&1);
-  const ans=picks.map((p,i)=>Q.questions[i].a[p][1]);
-  const r=B.rank(M,ans,picks,Q.axes.length,Q.scale);
-  out.push(r[0].m.id+","+r[1].m.id+","+r[2].m.id);
+const P=JSON.parse(require("fs").readFileSync(0,"utf8")), out=[];
+for(const picks of P){
+  const r=B.rank(M,Q.questions,picks,Q.axes.length,Q.scale);
+  const t=B.tendency(B.tally(Q.questions,picks,Q.axes.length));
+  out.push(r[0].m.id+","+r[1].m.id+","+r[2].m.id+","+r[0].sim+","+t.join("/"));
 }
 process.stdout.write(out.join("\\n"));
 """
         res = subprocess.run(
             ["node", "-e", script, str(ROOT / "logic.js"), str(ROOT / "data" / "molecules.json"), str(ROOT / "data" / "questions.json")],
-            capture_output=True, text=True, check=True,
+            input=json.dumps(picks), capture_output=True, text=True, check=True,
         )
         js = res.stdout.split("\n")
-        py = [",".join(rank(p)[:3]) for p in all_picks()]
-        self.assertEqual(len(js), len(py))
-        diff = [i for i, (a, b) in enumerate(zip(js, py)) if a != b]
-        self.assertEqual(diff[:5], [], "logic.js と Python で順位が違う回答パターンがあります")
+        self.assertEqual(len(js), len(picks))
+        c = counts(QUESTIONS, N_AXES)
+        for line, p in zip(js, picks):
+            a, b, cc, _sim, tend = line.split(",")
+            self.assertEqual([a, b, cc], rank(MOLECULES, QUESTIONS, p, N_AXES, K)[:3], p)
+            s, _ = tally(QUESTIONS, p, N_AXES)
+            for x, si, ci in zip(tend.split("/"), s, c):
+                self.assertAlmostEqual(float(x), si / (W * ci))
 
 
 if __name__ == "__main__":
