@@ -1,10 +1,18 @@
 [
- {"symbol":"H","number":1,"ja":"水素","en":"Hydrogen"},
- {"symbol":"He","number":2,"ja":"ヘリウム","en":"Helium"},
- {"symbol":"C","number":6,"ja":"炭素","en":"Carbon"},
- {"symbol":"N","number":7,"ja":"窒素","en":"Nitrogen"},
- {"symbol":"O","number":8,"ja":"酸素","en":"Oxygen"},
- {"symbol":"Na","number":11,"ja":"ナトリウム","en":"Sodium"},
- {"symbol":"Cl","number":17,"ja":"塩素","en":"Chlorine"},
- {"symbol":"Ca","number":20,"ja":"カルシウム","en":"Calcium"}
+ {"symbol": "H", "number": 1, "ja": "水素", "en": "Hydrogen"},
+ {"symbol": "He", "number": 2, "ja": "ヘリウム", "en": "Helium"},
+ {"symbol": "C", "number": 6, "ja": "炭素", "en": "Carbon"},
+ {"symbol": "N", "number": 7, "ja": "窒素", "en": "Nitrogen"},
+ {"symbol": "O", "number": 8, "ja": "酸素", "en": "Oxygen"},
+ {"symbol": "F", "number": 9, "ja": "フッ素", "en": "Fluorine"},
+ {"symbol": "Ne", "number": 10, "ja": "ネオン", "en": "Neon"},
+ {"symbol": "Na", "number": 11, "ja": "ナトリウム", "en": "Sodium"},
+ {"symbol": "Mg", "number": 12, "ja": "マグネシウム", "en": "Magnesium"},
+ {"symbol": "Si", "number": 14, "ja": "ケイ素", "en": "Silicon"},
+ {"symbol": "S", "number": 16, "ja": "硫黄", "en": "Sulfur"},
+ {"symbol": "Cl", "number": 17, "ja": "塩素", "en": "Chlorine"},
+ {"symbol": "Ar", "number": 18, "ja": "アルゴン", "en": "Argon"},
+ {"symbol": "K", "number": 19, "ja": "カリウム", "en": "Potassium"},
+ {"symbol": "Ca", "number": 20, "ja": "カルシウム", "en": "Calcium"},
+ {"symbol": "Fe", "number": 26, "ja": "鉄", "en": "Iron"}
 ]
