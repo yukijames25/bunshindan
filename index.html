@@ -6,61 +6,63 @@
 <title>ぶんしんだん｜あなたは何の分子？</title>
 <meta name="description" content="16問に答えると、実在する分子からあなたの「分身」を1つ選びます。友だちの分子と混ぜたら、何が起きる？">
 <style>
-:root{--bg:#f3f7fb;--card:#fff;--ink:#14202b;--sub:#5d6b78;--line:#d8e2ec;--a:#0f8b8d;--a2:#ef6f3c;--soft:#e7f3f3;
+:root{--bg:#f3f7fb;--card:#fff;--ink:#14202b;--sub:#5d6b78;--line:#d8e2ec;--a:#0f8b8d;--a2:#ef6f3c;--soft:#e7f3f3;--at:#0b7375;--a2t:#b4441a;--on:#fff;--track:#c9d6e2;
 font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e151b;--card:#16212a;--ink:#e6eef5;--sub:#9aabb9;--line:#2a3a47;--a:#35c3c4;--a2:#ff8a5b;--soft:#163036}}
-:root[data-theme="dark"]{--bg:#0e151b;--card:#16212a;--ink:#e6eef5;--sub:#9aabb9;--line:#2a3a47;--a:#35c3c4;--a2:#ff8a5b;--soft:#163036}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e151b;--card:#16212a;--ink:#e6eef5;--sub:#9aabb9;--line:#2a3a47;--a:#35c3c4;--a2:#ff8a5b;--soft:#163036;--at:#35c3c4;--a2t:#ff8a5b;--on:#06171a;--track:#3d5466}}
+:root[data-theme="dark"]{--bg:#0e151b;--card:#16212a;--ink:#e6eef5;--sub:#9aabb9;--line:#2a3a47;--a:#35c3c4;--a2:#ff8a5b;--soft:#163036;--at:#35c3c4;--a2t:#ff8a5b;--on:#06171a;--track:#3d5466}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;overflow-x:hidden}
 .wrap{max-width:560px;margin:0 auto;padding:0 16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:20px 0}
 h1{margin:4px 0 6px;font-size:clamp(34px,10vw,52px);line-height:1.15;font-weight:900;letter-spacing:.04em}
 .lead{margin:0;font-size:15px;color:var(--sub)}
-.kicker{margin:0;font-size:12px;letter-spacing:.25em;color:var(--a);font-weight:800}
+.kicker{margin:0;font-size:12px;letter-spacing:.25em;color:var(--at);font-weight:800}
 .prog{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-bottom:10px}
 .prog i{display:block;height:100%;width:6.25%;background:linear-gradient(90deg,var(--a),var(--a2));transition:width .3s}
-.qn{font-size:12px;color:var(--sub);margin:0}
+.qn{font-size:12px;font-weight:400;color:var(--sub);margin:0}
 .qt{font-size:20px;font-weight:900;margin:4px 0 14px;line-height:1.5}
 .opt{display:block;width:100%;text-align:left;font:inherit;font-size:16px;font-weight:700;padding:14px 16px;margin:0 0 10px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .opt:hover{border-color:var(--a)}
-.link{font:inherit;font-size:13px;background:none;border:0;color:var(--sub);cursor:pointer;padding:0;text-decoration:underline}
+.link{font:inherit;font-size:13px;background:none;border:0;color:var(--sub);cursor:pointer;padding:12px 4px;min-height:44px;text-decoration:underline}
 .res{text-align:center}
-.formula{font-size:clamp(48px,16vw,80px);font-weight:900;line-height:1.1;margin:6px 0 0;color:var(--a);font-family:"Helvetica Neue",Arial,sans-serif}
+.formula{white-space:nowrap;font-size:clamp(48px,16vw,80px);font-weight:900;line-height:1.1;margin:6px 0 0;color:var(--a);font-family:"Helvetica Neue",Arial,sans-serif}
 .formula sub{font-size:.45em}
 .mname{font-size:22px;font-weight:900;margin:2px 0 10px}
 .elems{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
-.el{width:72px;border:2px solid var(--ink);border-radius:8px;padding:4px 6px;text-align:center;background:var(--bg)}
+.el{min-width:72px;border:2px solid var(--ink);border-radius:8px;padding:4px 6px;text-align:center;background:var(--bg)}
 .el small{display:block;text-align:left;font-size:10px;color:var(--sub)}
 .el b{display:block;font-size:24px;line-height:1.1}
-.el span{font-size:10px;color:var(--sub)}
-.el em{display:block;font-style:normal;font-size:11px;font-weight:800;color:var(--a2)}
+.el span{font-size:10px;color:var(--sub);white-space:nowrap}
+.el em{display:block;font-style:normal;font-size:11px;font-weight:800;color:var(--a2t)}
 .fact{text-align:left;background:var(--soft);border-radius:12px;padding:10px 12px;font-size:15px;margin:0}
 .src{font-size:11px;color:var(--sub);margin:6px 0 0;text-align:left;word-break:break-all}
-.src a{color:var(--sub)}
+.src a{color:var(--sub);display:inline-block;padding:12px 0}
 .tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 0;padding:0;list-style:none}
 .tags li{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;border:1px solid var(--line)}
 .eq{font-family:"Helvetica Neue",Arial,sans-serif;font-size:clamp(16px,4.8vw,22px);font-weight:800;margin:6px 0;line-height:1.6;word-break:break-word}
 .eq sub{font-size:.6em}
-.kind{display:inline-block;font-size:13px;font-weight:800;color:#fff;background:var(--a2);padding:3px 10px;border-radius:99px}
+.kind{display:inline-block;font-size:13px;font-weight:800;color:var(--on);background:var(--a2t);padding:3px 10px;border-radius:99px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .acts a,.acts button{flex:1;min-width:140px;text-align:center;text-decoration:none;font:inherit;font-weight:800;font-size:15px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .acts .x{background:#111;color:#fff;border-color:#111}
-.acts .p{background:var(--a);color:#fff;border-color:var(--a)}
+.acts .p{background:var(--at);color:var(--on);border-color:var(--at)}
 .note{font-size:12px;color:var(--sub);margin:8px 0 0}
 .ax{margin:12px 0 0}
 .axh{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:11px;color:var(--sub)}
 .axh span{white-space:nowrap}
 .axh b{flex:1}
 .axh b{font-size:13px;color:var(--ink);text-align:center}
-.bar{position:relative;height:10px;border-radius:99px;background:var(--soft);margin:6px 8px}
+.bar{position:relative;height:10px;border-radius:99px;background:var(--track);margin:6px 8px}
 .bar i{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid var(--card)}
-.bar .you{background:var(--a2)}
-.bar .mol{background:var(--a);border-radius:3px;transform:rotate(45deg)}
+.bar .you{background:var(--a2t)}
+.bar .mol{background:var(--at);border-radius:3px;transform:rotate(45deg)}
 .legend{font-size:12px;color:var(--sub);margin:8px 0 0}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--a2);margin:0 4px 0 0;vertical-align:middle}
-.legend i.m{background:var(--a);border-radius:2px;transform:rotate(45deg);margin-left:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--a2t);margin:0 4px 0 0;vertical-align:middle}
+.legend i.m{background:var(--at);border-radius:2px;transform:rotate(45deg);margin-left:10px}
 details{font-size:13px;margin:4px 0 0}
-summary{cursor:pointer;color:var(--sub)}
+summary{cursor:pointer;color:var(--sub);padding:10px 0}
+.nw{display:inline-block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 details ul{margin:4px 0 0;padding-left:20px}
 .next{margin:6px 0 0;padding-left:22px}
 .next li{margin:2px 0}
@@ -73,21 +75,22 @@ footer{color:var(--sub);font-size:12px;text-align:center;padding:20px 16px 40px}
 <p class="kicker">16問・約2分</p>
 <h1>ぶんしん<span style="color:var(--a)">だん</span></h1>
 <p class="lead">あなたの分身は、どの分子？<br>実在する分子だけから、1つを選びます。</p>
-<p class="lead" id="invite" hidden style="margin-top:10px;font-weight:800;color:var(--a2)"></p>
+<p class="lead" id="invite" hidden style="margin-top:10px;font-weight:800;color:var(--a2t)"></p>
 </div>
 </header>
 
 <main class="wrap">
+<p class="sr" id="live" aria-live="polite"></p>
 <section class="card" id="quiz">
-<div class="prog"><i id="pbar"></i></div>
+<div class="prog" id="prog" role="progressbar" aria-label="進み具合" aria-valuemin="1" aria-valuemax="16" aria-valuenow="1"><i id="pbar"></i></div>
 <p class="qn" id="qn">Q1 / 16</p>
-<p class="qt" id="qt">休みの日、朝起きたら何をする？</p>
-<div id="opts"><button class="opt" type="button">すぐ外に出かける</button><button class="opt" type="button">もう少し布団の中にいる</button></div>
+<h2 class="qt" id="qt" tabindex="-1">休みの日、朝起きたら何をする？</h2>
+<div id="opts" role="group" aria-labelledby="qt"><button class="opt" type="button">すぐ外に出かける</button><button class="opt" type="button">家でのんびりする</button></div>
 <button class="link" id="back" type="button" hidden>ひとつ前に戻る</button>
 </section>
 
-<section class="card res" id="result" hidden>
-<p class="qn">あなたの分身は</p>
+<section class="card res" id="result" hidden tabindex="-1" aria-labelledby="rhead">
+<h2 class="qn" id="rhead">あなたの分身は</h2>
 <p class="formula" id="rformula"></p>
 <p class="mname" id="rname"></p>
 <div class="elems" id="relems"></div>
@@ -98,17 +101,17 @@ footer{color:var(--sub);font-size:12px;text-align:center;padding:20px 16px 40px}
 </section>
 
 <section class="card" id="why" hidden>
-<p class="qn">なぜこの分子になったの？</p>
+<h2 class="qn">なぜこの分子になったの？</h2>
 <p class="fact" id="wsum"></p>
 <p class="legend"><i></i>あなたの回答の傾向<i class="m"></i>この分子に付けた傾向</p>
 <div id="waxes"></div>
-<p class="qn" style="margin-top:14px">次に近かった分子</p>
+<h3 class="qn" style="margin-top:14px">ほかの分身候補（次に近かった分子）</h3>
 <ol class="next" id="wnext"></ol>
 <p class="note">分子ごとの傾向は、診断のためにこのサイトが割り当てた目印です。分子の化学的な性質から決めたものではありません。</p>
 </section>
 
 <section class="card res" id="react" hidden>
-<p class="qn" id="xhead"></p>
+<h2 class="qn" id="xhead"></h2>
 <p class="eq" id="xeq"></p>
 <p id="xkind"></p>
 <p class="fact" id="xnote"></p>
@@ -116,7 +119,7 @@ footer{color:var(--sub);font-size:12px;text-align:center;padding:20px 16px 40px}
 </section>
 
 <section class="card" id="partners" hidden>
-<p class="qn">あなたの分子が反応する相手</p>
+<h2 class="qn">あなたの分子が反応する相手</h2>
 <div id="plist"></div>
 <p class="note">このサイトに登録した、出典のある反応だけを出しています。</p>
 </section>
@@ -126,7 +129,7 @@ footer{color:var(--sub);font-size:12px;text-align:center;padding:20px 16px 40px}
 <a class="x" id="share" href="https://x.com/intent/post" target="_blank" rel="noopener">𝕏 結果をポスト</a>
 <button class="p" id="copy" type="button">友だちと反応させる</button>
 </div>
-<p class="note" id="copied" style="text-align:center"></p>
+<p class="note" id="copied" style="text-align:center;word-break:break-all" aria-live="polite"></p>
 <div class="acts"><button id="retry" type="button">もう一度診断</button></div>
 </section>
 </main>
@@ -143,7 +146,8 @@ var $=function(i){return document.getElementById(i)};
 var B=window.Bunshin;
 var Q=[],AX=[],SC=1,M=[],R=[],E={},cur=0,pick=[];
 var params=new URLSearchParams(location.search);
-var partner=params.get("a");
+var partner=(params.get("a")||"").trim().toLowerCase()||null;
+var shownAt=0;
 
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function fml(f){return esc(f).replace(/(\d+)/g,"<sub>$1</sub>")}
@@ -151,44 +155,53 @@ function parse(f){var t=f.match(/[A-Z][a-z]?|\(|\)|\d+/g)||[],st=[{}],i=0;functi
 while(i<t.length){var x=t[i];if(x==="("){st.push({})}else if(x===")"){var g=st.pop(),n=1;if(/^\d+$/.test(t[i+1]||"")){n=+t[i+1];i++}for(var k in g)add(st[st.length-1],k,g[k]*n)}else{var m=1;if(/^\d+$/.test(t[i+1]||"")){m=+t[i+1];i++}add(st[st.length-1],x,m)}i++}return st[0]}
 function byId(id){for(var i=0;i<M.length;i++)if(M[i].id===id)return M[i];return null}
 function side(s){return s.map(function(x){return(x[0]>1?x[0]:"")+fml(x[1])}).join(" + ")}
-function answers(){return pick.map(function(p,i){return Q[i].a[p][1]})}
+function answers(){return pick.slice(0,Q.length).map(function(p,i){return Q[i].a[p][1]})}
+function decode(u){try{return decodeURIComponent(u)}catch(e){return u}}
+function srcText(u){return decode(u.replace(/^https:\/\//,""))}
 
-function render(){
-var q=Q[cur];$("pbar").style.width=((cur+1)/Q.length*100)+"%";$("qn").textContent="Q"+(cur+1)+" / "+Q.length;$("qt").textContent=q.q;
+function render(focus){
+var q=Q[cur],idx=cur;$("pbar").style.width=((cur+1)/Q.length*100)+"%";$("qn").textContent="Q"+(cur+1)+" / "+Q.length;$("qt").textContent=q.q;
+$("prog").setAttribute("aria-valuemax",Q.length);$("prog").setAttribute("aria-valuenow",cur+1);
 $("opts").innerHTML="";q.a.forEach(function(a,k){var b=document.createElement("button");b.className="opt";b.type="button";b.textContent=a[0];
-b.onclick=function(){pick[cur]=k;cur++;if(cur>=Q.length)finish();else render()};$("opts").appendChild(b)});
-$("back").hidden=cur===0;}
+// ダブルタップで次の質問まで答えてしまわないよう、表示直後のタップと古い質問へのタップは無視する
+b.onclick=function(){if(idx!==cur||cur>=Q.length||Date.now()-shownAt<350)return;pick[cur]=k;cur++;history.pushState({q:cur},"");if(cur>=Q.length)finish();else render(true)};$("opts").appendChild(b)});
+$("back").hidden=cur===0;shownAt=Date.now();
+if(focus){$("live").textContent="Q"+(cur+1)+" / "+Q.length;$("qt").focus({preventScroll:true})}}
 
 // 傾向の言い方（-1〜1）
-function lean(v,ax){var w=Math.abs(v);if(w<0.1)return"まんなか";var deg=w>=0.8?"とても":w>=0.4?"":"少し";return deg+(v>0?ax.pos:ax.neg)+"寄り"}
+function lean(v,ax){var w=Math.abs(v);if(w<0.1)return"まんなか";var deg=w>=0.8?"とても":w>=0.4?"":"少し";return deg+'<span class="nw">'+esc(v>0?ax.pos:ax.neg)+"寄り</span>"}
+// 長い化学式は、画面からはみ出さない大きさまで文字を小さくする
+function fitFormula(){var f=$("rformula");f.style.fontSize="";var px=parseFloat(getComputedStyle(f).fontSize);while(f.scrollWidth>f.clientWidth&&px>18){px-=2;f.style.fontSize=px+"px"}}
 function pos(v){return((1-v)/2*100).toFixed(1)+"%"}
 
 function finish(){
 var ranked=B.rank(M,answers(),pick,AX.length,SC),top=ranked[0],me=top.m;
 var t=B.tendency(B.tally(answers(),AX.length));
-$("quiz").hidden=true;
+$("quiz").hidden=true;$("back").hidden=true;
 $("rformula").innerHTML=fml(me.formula);$("rname").textContent=me.ja;
 var atoms=parse(me.formula);
 $("relems").innerHTML=Object.keys(atoms).map(function(k){var e=E[k];return'<div class="el"><small>'+e.number+'</small><b>'+esc(k)+'</b><span>'+esc(e.ja)+'</span><em>×'+atoms[k]+'</em></div>'}).join("");
-$("rfact").textContent=me.fact;$("rsrc").href=me.src;$("rsrc").textContent=decodeURIComponent(me.src.replace(/^https:\/\//,""));
+$("rfact").textContent=me.fact;$("rsrc").href=me.src;$("rsrc").textContent=srcText(me.src);
 $("rtags").innerHTML=t.map(function(v,i){return"<li>"+esc(v>=0?AX[i].pos:AX[i].neg)+"</li>"}).join("");
-$("result").hidden=false;
+$("result").hidden=false;fitFormula();
 showWhy(ranked,t);showReaction(me);showPartners(me);
-var url=location.origin+location.pathname+"?a="+encodeURIComponent(me.id);
+var url=location.href.split(/[?#]/)[0]+"?a="+encodeURIComponent(me.id);
 var txt="ぶんしんだんの結果、わたしの分身は「"+me.ja+"」("+me.formula+")でした。\nわたしと混ぜたら何が起きる？\n#ぶんしんだん";
 $("share").href="https://x.com/intent/post?text="+encodeURIComponent(txt)+"&url="+encodeURIComponent(url);
 $("copy").dataset.url=url;$("shareBox").hidden=false;$("copied").textContent="";
-$("result").scrollIntoView({behavior:"smooth",block:"start"});}
+$("result").scrollIntoView({behavior:"smooth",block:"start"});$("result").focus({preventScroll:true});}
 
 // 「なぜこの分子？」：回答の傾向と分子に付けた傾向の比べ方、軸を動かした回答、2位・3位
 function showWhy(ranked,t){
 var top=ranked[0],me=top.m;
 var sum="あなたの回答の傾向と、"+me.ja+"に付けた傾向の一致度は "+top.sim+"% で、"+M.length+"種の分子の中でいちばん近い分子でした。";
-if(ranked[1].d===top.d)sum+="2位の"+ranked[1].m.ja+"とまったく同じ近さだったので、回答の並びで決めています（同じ答え方なら、いつも同じ結果になります）。";
+var ties=ranked.filter(function(r){return r.d===top.d}).length;
+if(ties>1)sum+=(ties===2?"2位の"+ranked[1].m.ja+"と":"ほかに"+(ties-1)+"種の分子と")+"まったく同じ近さだったので、回答の並びで決めています（同じ答え方なら、いつも同じ結果になります）。";
+else if(ranked[1].sim>=top.sim-3)sum+="2位の"+ranked[1].m.ja+"とも近く、答えが1つ変わると入れかわるかもしれません。下の「ほかの分身候補」も見てみてください。";
 $("wsum").textContent=sum;
 $("waxes").innerHTML=AX.map(function(ax,i){
 var moved=[];Q.forEach(function(q,qi){var p=pick[qi],v=q.a[p][1][i];if(v)moved.push("<li>Q"+(qi+1)+"「"+esc(q.a[p][0])+"」→ "+esc(v>0?ax.pos:ax.neg)+"</li>")});
-return'<div class="ax"><div class="axh"><span>'+esc(ax.pos)+"</span><b>あなた："+esc(lean(t[i],ax))+"<br>"+esc(me.ja)+"："+esc(lean(me.axes[i]/SC,ax))+"</b><span>"+esc(ax.neg)+"</span></div>"+
+return'<div class="ax"><div class="axh"><span>'+esc(ax.pos)+"</span><b>あなた："+lean(t[i],ax)+"<br>"+esc(me.ja)+"："+lean(me.axes[i]/SC,ax)+"</b><span>"+esc(ax.neg)+"</span></div>"+
 '<div class="bar"><i class="mol" style="left:'+pos(me.axes[i]/SC)+'"></i><i class="you" style="left:'+pos(t[i])+'"></i></div>'+
 "<details><summary>この軸を動かした回答（"+moved.length+"問）</summary><ul>"+moved.join("")+"</ul></details></div>"}).join("");
 $("wnext").innerHTML=ranked.slice(1,3).map(function(r){return"<li><b>"+esc(r.m.ja)+"</b>（"+fml(r.m.formula)+"）一致度 "+r.sim+"%</li>"}).join("");
@@ -201,7 +214,7 @@ $("xhead").textContent="あなた（"+me.ja+"）と友だち（"+p.ja+"）を混
 if(r){$("xeq").innerHTML=side(r.lhs)+" → "+side(r.rhs);
 $("xkind").innerHTML='<span class="kind">'+esc(r.ja)+"｜"+esc(r.kind)+"</span>";
 $("xnote").textContent=r.note+(r.needs?"（"+byId(r.needs).ja+"も必要です）":"");
-$("xsrc").href=r.src;$("xsrc").textContent=decodeURIComponent(r.src.replace(/^https:\/\//,""));$("xsrcwrap").hidden=false;}
+$("xsrc").href=r.src;$("xsrc").textContent=srcText(r.src);$("xsrcwrap").hidden=false;}
 else{var noble=me.noble?me:p.noble?p:null;
 $("xeq").innerHTML=fml(me.formula)+" + "+fml(p.formula)+" → ？";$("xkind").innerHTML='<span class="kind" style="background:var(--sub)">記録された反応はありません</span>';
 $("xnote").textContent=noble?noble.ja+"は貴ガスの仲間で、ほとんど反応しません。おだやかな関係です。":"このサイトに登録した反応の中には、2人の組み合わせはありませんでした。下の「反応する相手」を見てみてください。";
@@ -216,15 +229,21 @@ $("plist").innerHTML=list.map(function(r){var o=r.pair[0]===me.id?r.pair[1]:r.pa
 return'<p class="fact" style="margin-bottom:8px"><b>'+(o===me.id?"同じ分子どうし":esc(om.ja)+"（"+fml(om.formula)+"）")+"</b>：「"+esc(r.ja)+"」"+esc(r.note)+"</p>"}).join("");
 $("partners").hidden=false;}
 
-$("back").onclick=function(){if(cur>0){cur--;render()}};
-$("retry").onclick=function(){cur=0;pick=[];["result","why","react","partners","shareBox"].forEach(function(i){$(i).hidden=true});$("quiz").hidden=false;render();$("quiz").scrollIntoView({behavior:"smooth"})};
-$("copy").onclick=function(){var u=$("copy").dataset.url;if(navigator.share){navigator.share({title:"ぶんしんだん",text:"わたしと混ぜたら何が起きる？",url:u}).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(u).then(function(){$("copied").textContent="リンクをコピーしました。友だちに送ると、2人の分子の反応が見られます。"})}};
+function showQuiz(){["result","why","react","partners","shareBox"].forEach(function(i){$(i).hidden=true});$("quiz").hidden=false}
+// ブラウザの「戻る」でも1問前に戻れるよう、答えるたびに履歴を1つ積む
+$("back").onclick=function(){if(cur>0)history.back()};
+window.addEventListener("popstate",function(e){if(!Q.length)return;var q=e.state&&typeof e.state.q==="number"?e.state.q:0;
+if(q>=Q.length&&pick.length>=Q.length){cur=Q.length;finish();return}
+cur=Math.min(q,Q.length-1,pick.length);showQuiz();render(true)});
+window.addEventListener("resize",function(){if(!$("result").hidden)fitFormula()});
+$("retry").onclick=function(){cur=0;pick=[];history.pushState({q:0},"");showQuiz();render(true);$("quiz").scrollIntoView({behavior:"smooth"})};
+$("copy").onclick=function(){var u=$("copy").dataset.url;if(navigator.share){navigator.share({title:"ぶんしんだん",text:"わたしと混ぜたら何が起きる？",url:u}).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(u).then(function(){$("copied").textContent="リンクをコピーしました。友だちに送ると、2人の分子の反応が見られます。"},function(){$("copied").textContent="このリンクを友だちに送ってください："+u})}else{$("copied").textContent="このリンクを友だちに送ってください："+u}};
 
 Promise.all(["molecules","reactions","elements","questions"].map(function(n){return fetch("data/"+n+".json").then(function(r){if(!r.ok)throw new Error(n);return r.json()})}))
 .then(function(d){M=d[0];R=d[1];d[2].forEach(function(e){E[e.symbol]=e});Q=d[3].questions;AX=d[3].axes;SC=d[3].scale;
 var p=partner&&byId(partner);if(p){$("invite").textContent="友だちの分身は「"+p.ja+"」でした。あなたも診断すると、2人の反応がわかります。";$("invite").hidden=false}else partner=null;
-render()})
-.catch(function(){$("qt").textContent="データを読み込めませんでした。ページを開き直してください。";$("opts").innerHTML=""});
+history.replaceState({q:0},"");render()})
+.catch(function(){$("qt").textContent="データを読み込めませんでした。ページを開き直してください。";$("opts").innerHTML="";$("qn").textContent="";$("prog").hidden=true});
 })();
 </script>
 </body>
