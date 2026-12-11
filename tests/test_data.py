@@ -3,6 +3,7 @@ import json
 import pathlib
 import sys
 import unittest
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -151,7 +152,18 @@ class ReactionTest(unittest.TestCase):
         in_reaction = {mid for r in REACTIONS for mid in r["pair"]}
         targets = {m["id"] for m in MOLECULES if not m.get("noble")}
         share = len(in_reaction & targets) / len(targets)
-        self.assertGreaterEqual(share, 0.55, f"反応相手のいる分子が {share:.0%} しかありません")
+        self.assertGreaterEqual(share, 0.75, f"反応相手のいる分子が {share:.0%} しかありません")
+
+
+
+class SourceTest(unittest.TestCase):
+    def test_sources_decode(self):
+        # 画面は出典 URL を decodeURIComponent して表示する。壊れた %xx があると結果画面が止まる。
+        srcs = [m["src"] for m in MOLECULES] + [r["src"] for r in REACTIONS]
+        for s in srcs:
+            self.assertTrue(s.startswith("https://"), s)
+            self.assertNotRegex(s, r"%(?![0-9A-Fa-f]{2})", s)
+            urllib.parse.unquote(s, errors="strict")
 
 
 if __name__ == "__main__":

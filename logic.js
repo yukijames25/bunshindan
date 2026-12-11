@@ -39,7 +39,8 @@
 
   // 同じ距離の分子は、回答の並びで決まる順に並べる（同じ回答なら必ず同じ結果）。
   function tieKey(h, i) { return Math.imul(h ^ (i + 1), 2654435761) >>> 0; }
-  function pickHash(picks) { var h = 0; picks.forEach(function (p) { h = h * 2 + (p ? 1 : 0); }); return h; }
+  // 32 ビットに収めながら作るので、質問が何問になっても JS と Python で同じ値になる
+  function pickHash(picks) { var h = 0; picks.forEach(function (p) { h = (Math.imul(h, 2) + (p ? 1 : 0)) >>> 0; }); return h; }
 
   // 一致度（%）：距離0で100、いちばん遠い（各軸が端と端）で0。
   function similarity(d, L, K, nAxes) {
