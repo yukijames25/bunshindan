@@ -172,3 +172,10 @@ footer p{margin:0 0 8px}
 .axline{display:block;font-size:13px;margin-top:2px}
 #xbody .acts a,#pvbody .acts a{background:#111;color:#fff;border-color:#111}
 @media (prefers-reduced-motion: reduce){.res.pop,.mix.go .mtile{animation:none}.prog i,.vbar .you,.lv i{transition:none}}
+.quote{margin:6px 0 0;padding:8px 12px;border-left:3px solid var(--line);font-size:12px;color:var(--sub);text-align:left;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.chip{font:inherit;font-size:13px;font-weight:800;min-height:44px;padding:8px 12px;border-radius:99px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chip small{font-weight:400;color:var(--sub)}
+.chip[aria-pressed="true"]{background:var(--at);border-color:var(--at);color:var(--on)}
+.chip[aria-pressed="true"] small{color:var(--on)}
+.en a{color:var(--sub)}

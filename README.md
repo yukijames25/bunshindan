@@ -50,6 +50,7 @@
 | `m/<分子ID>/index.html` | 分子ごとのページ（結果の共有先。構造の絵・豆知識・反応・出典。`scripts/build.py` が作る） |
 | `zukan/index.html` | 分子図鑑（一覧と、名前・化学式・元素記号での検索。`scripts/build.py` が作る） |
 | `sitemap.xml` `robots.txt` | 検索エンジン向け（`scripts/build.py` が作る） |
+| `sw.js` `manifest.webmanifest` | PWA（オフライン用の Service Worker と、ホーム画面に追加するための情報。`sw.js` は `scripts/build.py` が `scripts/sw.template.js` から作る） |
 | `css/style.css` `js/app.js` `js/zukan.js` | 見た目、診断の画面、図鑑の検索 |
 | `logic.js` `js/compat.js` | 診断の計算、2つの分子の相性（どちらも画面とテストの両方から使う） |
 | `img/mol/<分子ID>.svg` | 構造の絵（`scripts/make_structures.py` が PubChem の SMILES から描く） |
@@ -69,6 +70,7 @@
 | `tests/test_data.py` | データのテスト（元素の実在、反応式のつり合い、出典の有無、ID の重複、v1 のリンク互換など） |
 | `tests/test_logic.py` | 診断のテスト（合計の組 約16万通りで、どの分子にも到達できるか・結果が偏りすぎないか。`logic.js` と Python が2万通りの答え方で同じ結果か。安定性の数字が README と同じか） |
 | `tests/unit/compat.test.mjs` | 相性の計算のテスト（全部の反応が見つかるか、共通の相手・同じ元素・目印の近さ） |
+| `tests/e2e/site.test.mjs` | 画面のテスト（Playwright）：診断の流れ、演出、共有リンク、相性、図鑑の検索、JS なし、オフライン、キーボード、axe、はみ出し、通信先 |
 | `tests/test_build.py` | ページのテスト（作り忘れ、全分子ぶんのページ・絵・OGP 画像、リンク切れ、head タグ、sitemap） |
 
 計画と設計は [design/PLAN.md](design/PLAN.md) にあります。
@@ -89,6 +91,14 @@
 
 `?a=<分子ID>&b=<分子ID>` で、2つの分子の相性だけを診断なしで見られる（「2人の結果をポスト」のリンク先）。入るのは分子の ID だけ。
 
+## オフライン・スマホ・キーボード・読み上げ
+- **PWA**：一度開くと、Service Worker（`sw.js`）がページ・データ・構造の絵を保存し、オフラインでも診断・図鑑・分子ページが動く。つながっているときはいつも新しい版を先に見にいく。ホーム画面に追加できる。
+- **速さ**：外部のフォント・ライブラリ・解析タグは使わない。トップページで読むのは HTML・CSS・JS 3つ・データ4つだけ。
+- **スマホ**：幅 320px から横にはみ出さない。押すところは 44px 以上。
+- **キーボード**：Tab と Enter、または数字キー 1〜5 で答えられる。答えるとフォーカスが次の質問文に移る。「本文へ進む」リンクつき。
+- **読み上げ**：5段階のボタンには「「◯◯」にとても近い」のようなラベルがあり、質問番号と結果は `aria-live` で伝える。チャートの内容は文でも出す。
+- これらは `tests/e2e/site.test.mjs` が実際のブラウザ（Chromium）で確かめる（axe-core の WCAG 2 A/AA の重大な指摘がないことも、明るい画面・暗い画面の両方で見る）。
+
 ## 共有と検索のしくみ
 - 結果を共有するときのリンクは、分子ごとのページ `m/<分子ID>/?from=share` です。X などに貼ると、その分子の化学式・名前・構造の絵が入ったカード（OGP 画像）が出ます。リンクに入るのは分子の ID だけで、回答は入りません。
 - 分子ページの「診断して、◯◯と反応させる」は `?a=<分子ID>` へのリンクです。v1・v2 の共有リンク（`?a=<分子ID>`）もそのまま使えます。
@@ -106,6 +116,7 @@ pip install numpy
 python -m unittest discover -s tests -v   # 通信なし（Node があれば logic.js との突き合わせも）
 python scripts/verify_pubchem.py          # PubChem と照合（要インターネット）
 node --test tests/unit/*.test.mjs        # 相性の計算のテスト
+npm ci && npm run e2e                     # 画面のテスト（Playwright と Chromium が必要）
 ```
 公開リポジトリでは、push と PR のたびに GitHub Actions がこれらと、「ページを作り直しても差分が出ないこと」を確かめます。
 

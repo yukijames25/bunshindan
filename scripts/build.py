@@ -4,10 +4,12 @@
 - m/<分子ID>/index.html   分子ごとのページ（結果の共有先。OGP つき）
 - zukan/index.html         分子図鑑（一覧と検索）
 - sitemap.xml / robots.txt
+- sw.js                    Service Worker（オフライン用。保存するファイルの一覧と、中身から決まる版の名前が入る）
 
 使い方: python scripts/build.py   （ライブラリ不要）
 CI では、作り直しても差分が出ないこと（作り忘れがないこと）を確かめる。
 """
+import hashlib
 import html
 import json
 import pathlib
@@ -23,6 +25,12 @@ from chem import parse  # noqa: E402
 SITE_URL = "https://yukijames25.github.io/bunshindan/"
 SITE_NAME = "ぶんしんだん"
 INERT_SRC = "https://en.wikipedia.org/wiki/Chemically_inert"
+# 図鑑の分け方（身近な場面でのくくり。化学の正式な分類ではない）
+CATEGORIES = [
+    ("gas", "気体"), ("metal", "金属・単体"), ("mineral", "鉱物・塩"), ("acid", "酸・アルカリ"), ("food", "食べもの・飲みもの"),
+    ("scent", "香り"), ("color", "色・光"), ("body", "からだ・ビタミン"), ("med", "くすり"), ("fuel", "燃料・素材"),
+]
+CAT_LABEL = dict(CATEGORIES)
 
 
 def load(name):
@@ -94,9 +102,22 @@ def layout(*, title, description, path, depth, body, og_image, og_type="article"
 <footer>
 <p>分子と反応は、実在するものだけを出典つきで載せています。化学式は <a href="https://pubchem.ncbi.nlm.nih.gov/">PubChem</a> と照合しています。<br>診断の回答はどこにも送られません。</p>
 </footer>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("{up}sw.js")</script>
 </body>
 </html>
 """
+
+
+def source_html(x):
+    """出典のリンクと、根拠にした原文（あれば）。ウィキペディアは確かめた版へのリンクもつける。"""
+    out = f'<p class="src">出典：<a href="{esc(x["src"])}" rel="noopener">{esc(src_text(x["src"]))}</a>'
+    m = re.match(r"^https://([a-z]+)\.wikipedia\.org/wiki/([^#?]+)", x["src"])
+    if m and x.get("rev"):
+        out += f'（<a href="https://{m.group(1)}.wikipedia.org/w/index.php?title={m.group(2)}&amp;oldid={x["rev"]}" rel="noopener">確かめた版</a>）'
+    out += "</p>"
+    if x.get("quote"):
+        out += f'\n<blockquote class="quote" cite="{esc(x["src"])}">出典の原文：「{esc(x["quote"])}」</blockquote>'
+    return out
 
 
 def element_tiles(formula, elements):
@@ -116,8 +137,13 @@ def reaction_card(r, me, by_id):
 <h3>{who}：{esc(r["ja"])} <span class="kind">{esc(r["kind"])}</span></h3>
 <p class="eq">{side(r["lhs"])} → {side(r["rhs"])}</p>
 <p>{esc(r["note"])}{needs}</p>
-<p class="src">出典：<a href="{esc(r["src"])}" rel="noopener">{esc(src_text(r["src"]))}</a></p>
+{source_html(r)}
 </li>"""
+
+
+def cat_link(m):
+    c = m.get("cat")
+    return f'｜<a href="../../zukan/?c={c}">{esc(CAT_LABEL[c])}</a>' if c else ""
 
 
 def molecule_page(m, *, prev, nxt, elements, reactions, by_id):
@@ -133,11 +159,11 @@ def molecule_page(m, *, prev, nxt, elements, reactions, by_id):
 <p class="invite" id="invite" hidden>友だちの分身は、この「{esc(m["ja"])}」でした。あなたも診断すると、2人の分子を混ぜたときの反応がわかります。</p>
 <article class="card res">
 <h1><span class="formula">{fml(m["formula"])}</span><span class="mname">{esc(m["ja"])}</span></h1>
-<p class="en" lang="en">{esc(m["en"])}</p>
+<p class="en"><span lang="en">{esc(m["en"])}</span>{cat_link(m)}</p>
 <figure class="struct"><img src="../../img/mol/{esc(m["id"])}.svg" width="360" height="240" alt="{esc(m["ja"])}の構造の絵"><figcaption>原子のつながり方（PubChem の構造データをもとに描いた図）</figcaption></figure>
 <div class="elems">{element_tiles(m["formula"], elements)}</div>
 <p class="fact">{esc(m["fact"])}</p>
-<p class="src">出典：<a href="{esc(m["src"])}" rel="noopener">{esc(src_text(m["src"]))}</a></p>
+{source_html(m)}
 <p class="src">化学式の照合先：<a href="https://pubchem.ncbi.nlm.nih.gov/compound/{m["cid"]}" rel="noopener">PubChem CID {m["cid"]}</a></p>
 </article>
 <div class="acts">
@@ -169,10 +195,16 @@ def zukan_page(mols, reactions):
         atoms = " ".join(parse(m["formula"]))
         key = " ".join([m["ja"], m["en"], m["formula"], m["id"]]).lower()
         items.append(
-            f'<li data-k="{esc(key)}" data-e="{esc(atoms)}"><a href="../m/{esc(m["id"])}/">'
+            f'<li data-k="{esc(key)}" data-e="{esc(atoms)}" data-c="{esc(m.get("cat", ""))}"><a href="../m/{esc(m["id"])}/">'
             f'<img src="../img/mol/{esc(m["id"])}.svg" width="120" height="80" alt="" loading="lazy">'
             f'<b>{fml(m["formula"])}</b><span>{esc(m["ja"])}</span><small>反応 {n_rx[m["id"]]}件</small></a></li>'
         )
+    used = [(k, label, sum(1 for m in mols if m.get("cat") == k)) for k, label in CATEGORIES]
+    chips = ""
+    if any(n for _k, _l, n in used):
+        chips = ('<div class="chips" role="group" aria-label="種類でしぼる"><button type="button" class="chip" data-c="" aria-pressed="true">ぜんぶ</button>'
+                 + "".join(f'<button type="button" class="chip" data-c="{k}" aria-pressed="false">{esc(label)} <small>{n}</small></button>' for k, label, n in used if n)
+                 + '</div>\n<p class="note">種類は、身近な場面でのくくりです（化学の正式な分類ではありません）。</p>\n')
     body = f"""<nav class="crumbs" aria-label="現在地"><a href="../">ぶんしんだん</a> › 分子図鑑</nav>
 <h1 class="ptitle">分子図鑑 <small>{len(mols)}種</small></h1>
 <p class="lead">診断に出てくる分子の一覧です。どれも実在する分子で、出典と PubChem の番号つき。</p>
@@ -180,7 +212,7 @@ def zukan_page(mols, reactions):
 <label for="q">名前・化学式・元素記号でさがす</label>
 <input type="search" id="q" autocomplete="off" placeholder="れい：水、CO2、caffeine、Na">
 </form>
-<p class="note" id="count" aria-live="polite">{len(mols)}種を表示しています。</p>
+{chips}<p class="note" id="count" aria-live="polite">{len(mols)}種を表示しています。</p>
 <ul class="grid" id="grid">
 {chr(10).join(items)}
 </ul>
@@ -211,7 +243,34 @@ def outputs():
     out["zukan/index.html"] = zukan_page(mols, reactions)
     out["sitemap.xml"] = sitemap(mols)
     out["robots.txt"] = f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}sitemap.xml\n"
+    out["sw.js"] = service_worker(out, mols)
     return out
+
+
+# オフラインで使うために保存する、手で書いたファイル（作るページと構造の絵は service_worker() が足す）
+STATIC_ASSETS = [
+    "index.html", "css/style.css", "logic.js", "js/app.js", "js/compat.js", "js/zukan.js",
+    "data/molecules.json", "data/reactions.json", "data/elements.json", "data/questions.json",
+    "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png",
+]
+
+
+def service_worker(pages, mols):
+    """保存するファイルの一覧と、その中身ぜんぶから決まる版の名前を入れた sw.js。"""
+    digest = hashlib.sha256()
+    assets = ["./"]
+    for path in STATIC_ASSETS + [f'img/mol/{m["id"]}.svg' for m in mols]:
+        digest.update(path.encode() + b"\0" + (ROOT / path).read_bytes())
+        if path != "index.html":
+            assets.append(path)
+    for path, text in sorted(pages.items()):
+        if path.endswith("index.html"):
+            digest.update(path.encode() + b"\0" + text.encode("utf-8"))
+            assets.append(path[: -len("index.html")])
+    template = (ROOT / "scripts" / "sw.template.js").read_text(encoding="utf-8")
+    digest.update(template.encode("utf-8"))
+    return (template.replace("__VERSION__", "bunshindan-" + digest.hexdigest()[:12])
+            .replace("__ASSETS__", json.dumps(assets, ensure_ascii=False, indent=0).replace("\n", "")))
 
 
 def main():
