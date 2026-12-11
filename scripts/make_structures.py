@@ -30,8 +30,16 @@ def draw(smiles):
         mol = Chem.MolFromSmiles(smiles)
     if mol is None:
         raise ValueError(f"SMILES を読めません: {smiles}")
-    rdDepictor.SetPreferCoordGen(False)
-    rdDepictor.Compute2DCoords(mol)
+    for a in mol.GetAtoms():
+        if a.GetDegree() == 0:
+            # 金属の単体（[Cu]）や塩の中の金属イオン（[Cu+2]）は、PubChem の書き方のままだと
+            # 不対電子の点（Cu· や Cu2+·）がつく。どこともつながっていない原子は元素記号と電荷だけを描く
+            a.SetNumRadicalElectrons(0)
+    if mol.GetRingInfo().NumRings() >= 20:
+        cage_coords(mol)   # C60 のようなかご形は、平面に広げると線がからまるので、立体の形を真上から見て描く
+    else:
+        rdDepictor.SetPreferCoordGen(False)
+        rdDepictor.Compute2DCoords(mol)
     d = rdMolDraw2D.MolDraw2DSVG(W, H)
     o = d.drawOptions()
     o.clearBackground = False          # 背景は塗らない（ページ側の白い台紙に載せる）
@@ -47,6 +55,51 @@ def draw(smiles):
     rdMolDraw2D.PrepareAndDrawMolecule(d, mol)
     d.FinishDrawing()
     return tidy(d.GetDrawingText())
+
+
+def cage_coords(mol):
+    """切頂二十面体（サッカーボール形）の頂点の座標を作り、PubChem の分子と原子のつながりが
+    同じであることを確かめてから、その座標を少し傾けて平面に写す（いまは C60 だけが対象）。"""
+    import itertools
+    import math
+    from rdkit import Chem
+    from rdkit.Geometry import Point3D
+
+    if mol.GetNumAtoms() != 60:
+        raise ValueError("かご形の描き方は C60 にしか対応していません")
+    phi = (1 + 5 ** 0.5) / 2
+    pts = set()
+    for b in ((0, 1, 3 * phi), (1, 2 + phi, 2 * phi), (phi, 2, 2 * phi + 1)):
+        for k in range(3):
+            v = b[k:] + b[:k]
+            for sg in itertools.product((1, -1), repeat=3):
+                pts.add(tuple(round(v[i] * sg[i], 6) for i in range(3)))
+    pts = sorted(pts)
+    g = Chem.RWMol()
+    for _ in pts:
+        g.AddAtom(Chem.Atom(6))
+    for i in range(60):
+        for j in range(i + 1, 60):
+            if abs(math.dist(pts[i], pts[j]) - 2) < 1e-4:
+                g.AddBond(i, j, Chem.BondType.SINGLE)
+    flat = Chem.RWMol(mol)   # 結合の種類（単結合・二重結合）は見ずに、つながり方だけをくらべる
+    for bd in flat.GetBonds():
+        bd.SetIsAromatic(False)
+        bd.SetBondType(Chem.BondType.SINGLE)
+    for at in flat.GetAtoms():
+        at.SetIsAromatic(False)
+    match = flat.GetSubstructMatch(g)   # match[i] = 座標 i に当たる PubChem 側の原子
+    if len(match) != 60:
+        raise ValueError("C60 のつながりが切頂二十面体と一致しません")
+    a, b = math.radians(20), math.radians(12)   # 少し傾けて、奥の線と手前の線が重ならないようにする
+    conf = Chem.Conformer(60)
+    for i, (x, y, z) in enumerate(pts):
+        y, z = y * math.cos(a) - z * math.sin(a), y * math.sin(a) + z * math.cos(a)
+        x, z = x * math.cos(b) + z * math.sin(b), -x * math.sin(b) + z * math.cos(b)
+        conf.SetAtomPosition(match[i], Point3D(x, y, 0))
+    conf.Set3D(False)
+    mol.RemoveAllConformers()
+    mol.AddConformer(conf)
 
 
 def tidy(svg):

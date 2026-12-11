@@ -86,7 +86,8 @@ def report():
     qs, n_axes, K = qd["questions"], len(qd["axes"]), qd["scale"]
     mols = load("molecules.json")
     now = np.array([m["axes"] for m in mols]) / K
-    v2 = np.array(json.loads((ROOT / "design" / "v2_axes.json").read_text(encoding="utf-8"))["axes"]) / K
+    v2d = json.loads((ROOT / "design" / "v2_axes.json").read_text(encoding="utf-8"))
+    v2 = np.array(v2d["axes"]) / v2d["scale"]   # v2 の目印は 0.1 刻み（scale 10）で保存してある
     out = {"n_people": N, "n_questions": len(qs), "n_molecules": len(mols), "rows": []}
 
     def row(label, axes, levels, rho, beta=respondents.BETA):

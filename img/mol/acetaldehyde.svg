@@ -1,0 +1,11 @@
+<svg role='img' version='1.1'
+xmlns='http://www.w3.org/2000/svg'
+width='360px' height='240px' viewBox='0 0 360 240'>
+<path d='M 101.9,133.8 L 177.2,90.3' style='fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 177.2,90.3 L 209.2,108.8' style='fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 209.2,108.8 L 241.2,127.3' style='fill:none;fill-rule:evenodd;stroke:#FF0000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 177.2,105.4 L 202.7,120.1' style='fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 202.7,120.1 L 234.7,138.6' style='fill:none;fill-rule:evenodd;stroke:#FF0000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 173.4,92.5 L 177.2,90.3 L 178.8,91.3' style='fill:none;stroke:#000000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10;stroke-opacity:1;' />
+<path d='M 240.8 139.5 Q 240.8 135.1, 243.0 132.6 Q 245.2 130.2, 249.3 130.2 Q 253.4 130.2, 255.6 132.6 Q 257.7 135.1, 257.7 139.5 Q 257.7 144.0, 255.5 146.6 Q 253.3 149.1, 249.3 149.1 Q 245.2 149.1, 243.0 146.6 Q 240.8 144.0, 240.8 139.5 M 249.3 147.0 Q 252.1 147.0, 253.6 145.1 Q 255.1 143.2, 255.1 139.5 Q 255.1 135.9, 253.6 134.1 Q 252.1 132.3, 249.3 132.3 Q 246.5 132.3, 244.9 134.1 Q 243.4 135.9, 243.4 139.5 Q 243.4 143.2, 244.9 145.1 Q 246.5 147.0, 249.3 147.0' fill='#FF0000'/>
+</svg>
