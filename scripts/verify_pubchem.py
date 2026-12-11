@@ -1,4 +1,4 @@
-"""PubChem と照合する。データの化学式・元素が1つでも違えば終了コード1で止まる。
+"""PubChem と照合する。データの化学式・元素・CID・構造（SMILES）が1つでも違えば終了コード1で止まる。
 
 使い方: python scripts/verify_pubchem.py
 （ライブラリ不要。インターネット接続が必要）
@@ -60,6 +60,23 @@ def main():
         else:
             print(f"OK  元素 {e['symbol']:2} {e['number']:>3} {e['en']}")
 
+    # 分子に書いてある CID と SMILES が、PubChem のその番号のものと同じか（まとめて1回で聞く）
+    mols = load("molecules.json")
+    by_cid = {}
+    for i in range(0, len(mols), 100):
+        cids = ",".join(str(m["cid"]) for m in mols[i:i + 100])
+        for p in get(f"{API}/compound/cid/{cids}/property/MolecularFormula,SMILES/JSON")["PropertyTable"]["Properties"]:
+            by_cid[p["CID"]] = p
+    name_cid = {m["en"]: m["cid"] for m in mols}
+    for m in mols:
+        p = by_cid.get(m["cid"])
+        if p is None:
+            errors.append(f"{m['id']}: CID {m['cid']} が PubChem にありません")
+        elif p["SMILES"] != m["smiles"]:
+            errors.append(f"{m['id']}: SMILES がデータ {m['smiles']} / PubChem {p['SMILES']}")
+        elif parse(p["MolecularFormula"].replace("+", "").replace("-", "")) != parse(m["formula"]):
+            errors.append(f"{m['id']}: CID {m['cid']} の化学式は {p['MolecularFormula']}（データ {m['formula']}）")
+
     for name, formula in compounds().items():
         q = urllib.parse.quote(name)
         try:
@@ -68,7 +85,9 @@ def main():
             errors.append(f"{name}: PubChem で見つかりません ({e})")
             continue
         theirs = parse(props["MolecularFormula"].replace("+", "").replace("-", ""))
-        if theirs != parse(formula):
+        if name in name_cid and name_cid[name] != props["CID"]:
+            errors.append(f"{name}: データの CID {name_cid[name]} / PubChem で名前を引くと CID {props['CID']}")
+        elif theirs != parse(formula):
             errors.append(f"{name}: データ {formula} / PubChem {props['MolecularFormula']} (CID {props['CID']})")
         else:
             print(f"OK  {name:20} {formula:12} PubChem CID {props['CID']} {props['MolecularFormula']}")

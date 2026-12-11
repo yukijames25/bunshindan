@@ -1,0 +1,15 @@
+<svg role='img' version='1.1'
+xmlns='http://www.w3.org/2000/svg'
+width='360px' height='240px' viewBox='0 0 360 240'>
+<path d='M 101.9,113.0 L 169.2,113.0' style='fill:none;fill-rule:evenodd;stroke:#0000FF;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 101.9,126.1 L 169.2,126.1' style='fill:none;fill-rule:evenodd;stroke:#0000FF;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 200.4,113.0 L 227.6,113.0' style='fill:none;fill-rule:evenodd;stroke:#0000FF;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 227.6,113.0 L 254.7,113.0' style='fill:none;fill-rule:evenodd;stroke:#FF0000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 200.4,126.1 L 227.6,126.1' style='fill:none;fill-rule:evenodd;stroke:#0000FF;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 227.6,126.1 L 254.7,126.1' style='fill:none;fill-rule:evenodd;stroke:#FF0000;stroke-width:2.0px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 88.0 110.4 L 94.0 120.1 Q 94.6 121.1, 95.6 122.8 Q 96.6 124.5, 96.6 124.7 L 96.6 110.4 L 99.0 110.4 L 99.0 128.8 L 96.5 128.8 L 90.1 118.1 Q 89.3 116.9, 88.5 115.4 Q 87.7 114.0, 87.5 113.6 L 87.5 128.8 L 85.1 128.8 L 85.1 110.4 L 88.0 110.4' fill='#0000FF'/>
+<path d='M 102.4 113.4 L 108.7 113.4 L 108.7 114.8 L 102.4 114.8 L 102.4 113.4' fill='#0000FF'/>
+<path d='M 175.0 110.4 L 181.0 120.1 Q 181.6 121.1, 182.6 122.8 Q 183.6 124.5, 183.6 124.7 L 183.6 110.4 L 186.0 110.4 L 186.0 128.8 L 183.5 128.8 L 177.1 118.1 Q 176.3 116.9, 175.5 115.4 Q 174.7 114.0, 174.5 113.6 L 174.5 128.8 L 172.1 128.8 L 172.1 110.4 L 175.0 110.4' fill='#0000FF'/>
+<path d='M 189.5 113.7 L 192.8 113.7 L 192.8 110.3 L 194.2 110.3 L 194.2 113.7 L 197.5 113.7 L 197.5 114.9 L 194.2 114.9 L 194.2 118.3 L 192.8 118.3 L 192.8 114.9 L 189.5 114.9 L 189.5 113.7' fill='#0000FF'/>
+<path d='M 257.6 119.6 Q 257.6 115.2, 259.8 112.7 Q 262.0 110.2, 266.1 110.2 Q 270.1 110.2, 272.3 112.7 Q 274.5 115.2, 274.5 119.6 Q 274.5 124.1, 272.3 126.6 Q 270.1 129.2, 266.1 129.2 Q 262.0 129.2, 259.8 126.6 Q 257.6 124.1, 257.6 119.6 M 266.1 127.1 Q 268.9 127.1, 270.4 125.2 Q 271.9 123.3, 271.9 119.6 Q 271.9 116.0, 270.4 114.2 Q 268.9 112.3, 266.1 112.3 Q 263.3 112.3, 261.7 114.1 Q 260.2 116.0, 260.2 119.6 Q 260.2 123.3, 261.7 125.2 Q 263.3 127.1, 266.1 127.1' fill='#FF0000'/>
+</svg>

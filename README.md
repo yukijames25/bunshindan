@@ -24,25 +24,55 @@
 ## 構成
 | ファイル | 中身 |
 |---|---|
-| `index.html` | 画面（1枚） |
-| `logic.js` | 診断の計算（画面とテストの両方から使う） |
+| `index.html` | 診断の画面 |
+| `m/<分子ID>/index.html` | 分子ごとのページ（結果の共有先。構造の絵・豆知識・反応・出典。`scripts/build.py` が作る） |
+| `zukan/index.html` | 分子図鑑（一覧と、名前・化学式・元素記号での検索。`scripts/build.py` が作る） |
+| `sitemap.xml` `robots.txt` | 検索エンジン向け（`scripts/build.py` が作る） |
+| `css/style.css` `js/zukan.js` `logic.js` | 見た目、図鑑の検索、診断の計算（画面とテストの両方から使う） |
+| `img/mol/<分子ID>.svg` | 構造の絵（`scripts/make_structures.py` が PubChem の SMILES から描く） |
+| `og/<分子ID>.png` `og/site.png` `icons/` | SNS のカード用の画像（1200×630）とアイコン（`scripts/make-images.mjs` が作る） |
 | `data/questions.json` | 質問16問と4つの軸 |
-| `data/molecules.json` | 分子65種（化学式・豆知識・出典・診断用の4軸） |
+| `data/molecules.json` | 分子65種（化学式・豆知識・出典・PubChem の CID と SMILES・診断用の4軸） |
 | `data/reactions.json` | 反応56件（反応式・種類・出典） |
 | `data/elements.json` | 使う元素16種（原子番号・名前） |
 | `scripts/chem.py` | 化学式を原子数に分ける |
-| `scripts/verify_pubchem.py` | PubChem との照合 |
+| `scripts/fetch_pubchem.py` | PubChem から CID と SMILES を取ってくる |
+| `scripts/verify_pubchem.py` | PubChem との照合（元素・化学式・CID・SMILES） |
 | `scripts/assign_axes.py` | 分子の診断用の目印（4軸の位置）を決める |
 | `scripts/respondents.py` | 答え方の出やすさのモデル（目印の配置と偏りのテストで使う） |
 | `tests/test_data.py` | データのテスト（元素の実在、反応式のつり合い、出典の有無、ID の重複、v1 のリンク互換など） |
 | `tests/test_logic.py` | 診断のテスト（全 2^16 通りの答え方でどの分子にも到達できるか、結果が偏りすぎないか、`logic.js` と同じ結果か） |
+| `tests/test_build.py` | ページのテスト（作り忘れ、全分子ぶんのページ・絵・OGP 画像、リンク切れ、head タグ、sitemap） |
+
+計画と設計は [design/PLAN.md](design/PLAN.md) にあります。
+
+## 共有と検索のしくみ
+- 結果を共有するときのリンクは、分子ごとのページ `m/<分子ID>/?from=share` です。X などに貼ると、その分子の化学式・名前・構造の絵が入ったカード（OGP 画像）が出ます。リンクに入るのは分子の ID だけで、回答は入りません。
+- 分子ページの「診断して、◯◯と反応させる」は `?a=<分子ID>` へのリンクです。v1・v2 の共有リンク（`?a=<分子ID>`）もそのまま使えます。
+- 分子ページと図鑑は JavaScript なしでも読めます（図鑑の検索だけ JavaScript を使います）。
+- `robots.txt` はサイトの入口に置いていますが、GitHub Pages のプロジェクトサイト（`/bunshindan/`）ではドメイン直下の扱いにならないため、検索エンジンへの案内は主に `sitemap.xml` と各ページの `canonical` です。
+
+## 構造の絵について
+- PubChem の画像は使っていません。PubChem に登録されている SMILES（原子のつながり方）を `data/molecules.json` に持ち、[RDKit](https://www.rdkit.org/)（BSD ライセンス）で自前に描いた SVG です。
+- 食塩のようにイオンでできた物質は、PubChem の表し方どおり、イオンを並べた絵になります（結晶の形を表した絵ではありません）。
+- 化学式・CID・SMILES は、`scripts/verify_pubchem.py` が PubChem の値と同じかを確かめます。
 
 ## 確かめ方
 ```
 python -m unittest discover -s tests -v   # 通信なし（Node があれば logic.js との突き合わせも）
 python scripts/verify_pubchem.py          # PubChem と照合（要インターネット）
 ```
-公開リポジトリでは、push と PR のたびに GitHub Actions が同じ2つを実行します。
+公開リポジトリでは、push と PR のたびに GitHub Actions が同じ2つと、「ページを作り直しても差分が出ないこと」を確かめます。
+
+## 作り直し方
+```
+python scripts/fetch_pubchem.py           # 分子を足したら：PubChem から CID と SMILES を取る（要インターネット）
+pip install rdkit && python scripts/make_structures.py   # 構造の絵
+node scripts/make-images.mjs              # OGP 画像とアイコン（Playwright が必要。足りないものだけ作る）
+python scripts/build.py                   # 分子ページ・図鑑・sitemap
+```
 
 ## 表示
-GitHub Pages（ブランチのルート）で `index.html` を配信します。データは `fetch` で読むので、ファイルを直接開くのではなく Pages かローカルサーバー（`python -m http.server`）で見てください。
+GitHub Pages（main ブランチのルート）で配信します。データは `fetch` で読むので、ファイルを直接開くのではなく Pages かローカルサーバー（`python -m http.server`）で見てください。
+
+🔗 https://yukijames25.github.io/bunshindan/
