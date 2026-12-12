@@ -65,6 +65,7 @@
 | `data/elements.json` | 使う元素28種（原子番号・名前。PubChem の周期表と同じ） |
 | `scripts/chem.py` | 化学式を原子数に分ける |
 | `scripts/fetch_pubchem.py` | PubChem から CID と SMILES を取ってくる |
+| `scripts/check_ja_names.py` | 分子の日本語名と、日本語版ウィキペディアの記事名との照合 |
 | `scripts/verify_pubchem.py` | PubChem との照合（元素・化学式・CID・SMILES） |
 | `scripts/diagnosis.py` | `logic.js` と同じ計算の Python 版（テスト・目印の配置・安定性の測定で使う） |
 | `scripts/assign_axes.py` | 分子の診断用の目印（4軸の位置）を決める（numpy が必要） |
@@ -120,6 +121,7 @@
 - 豆知識は、1か所の原文で言えることだけを書く（別々の場所の話をつなげて1文にしない）。v3 で既存の65分子を見直し、12件をこの決まりに合わせて書き直した。
 - 反応式は、原文が反応物と主な生成物を示していることを確かめている。式をつり合わせるために足した水や二酸化炭素などは、原文にないことがある。
 - 出典の多くは英語版ウィキペディア。ほかに日本語版ウィキペディア、Science Notes、Seneca、Science Learning Hub を使っている。
+- 分子の日本語名は、日本語版ウィキペディアの記事名に合わせている（よく使う呼び名はかっこで添える。例：「アセチルサリチル酸（アスピリン）」）。`python scripts/check_ja_names.py` が、出典の英語版記事から日本語版へのリンクをたどって確かめる。ずれてよいもの（出典が「水の性質」の記事など）は、理由をスクリプトに書いている。
 - `python scripts/check_sources.py` が全件（いまは分子171・反応224）を出典ページで確かめる。ウィキペディアに負担をかけないよう1件ずつ間をあけるので、数分かかる。
 
 ## 確かめ方
@@ -128,6 +130,7 @@ pip install numpy
 python -m unittest discover -s tests -v   # 通信なし（Node があれば logic.js との突き合わせも）
 python scripts/verify_pubchem.py          # PubChem と照合（要インターネット）
 python scripts/check_sources.py           # 出典ページに原文があるか（要インターネット。数分かかる）
+python scripts/check_ja_names.py          # 日本語名が日本語版ウィキペディアの記事名と合うか（要インターネット）
 node --test tests/unit/*.test.mjs        # 相性の計算のテスト
 npm ci && npm run e2e                     # 画面のテスト（Playwright と Chromium が必要）
 ```
