@@ -73,7 +73,7 @@ def layout(*, title, description, path, depth, body, og_image, og_type="article"
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}">
-<meta name="theme-color" content="#0f8b8d">
+<meta name="theme-color" content="#fffdf2">
 <link rel="canonical" href="{esc(canonical)}">
 <meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="{SITE_NAME}">
@@ -93,7 +93,7 @@ def layout(*, title, description, path, depth, body, og_image, og_type="article"
 <body class="static">
 <a class="skip" href="#main">本文へ進む</a>
 <header class="wrap top">
-<p class="brand"><a href="{up}">ぶんしん<span>だん</span></a></p>
+<p class="brand"><a href="{up}">ぶんしんだん</a></p>
 <nav aria-label="サイト内"><a href="{up}">診断する</a><a href="{up}zukan/">分子図鑑</a></nav>
 </header>
 <main class="wrap" id="main">
@@ -252,6 +252,8 @@ STATIC_ASSETS = [
     "index.html", "css/style.css", "logic.js", "js/app.js", "js/compat.js", "js/zukan.js",
     "data/molecules.json", "data/reactions.json", "data/elements.json", "data/questions.json",
     "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png",
+    "fonts/mplus-rounded-500.woff2", "fonts/mplus-rounded-800.woff2", "fonts/mplus-rounded-900.woff2",
+    "img/hakase/hakase-smile.webp", "img/hakase/hakase-hmm.webp", "img/hakase/hakase-laugh.webp", "img/hakase/flask.webp",
 ]
 
 

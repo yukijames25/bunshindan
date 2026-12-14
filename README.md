@@ -55,7 +55,9 @@
 | `zukan/index.html` | 分子図鑑（一覧と、名前・化学式・元素記号での検索。`scripts/build.py` が作る） |
 | `sitemap.xml` `robots.txt` | 検索エンジン向け（`scripts/build.py` が作る） |
 | `sw.js` `manifest.webmanifest` | PWA（オフライン用の Service Worker と、ホーム画面に追加するための情報。`sw.js` は `scripts/build.py` が `scripts/sw.template.js` から作る） |
-| `css/style.css` `js/app.js` `js/zukan.js` | 見た目、診断の画面、図鑑の検索 |
+| `css/style.css` `js/app.js` `js/zukan.js` | 見た目（姉妹サイト「どうでもいい研究所」と同じデザイン。決めごとは [design/REDESIGN.md](design/REDESIGN.md)）、診断の画面、図鑑の検索 |
+| `fonts/` | M PLUS Rounded 1c の、このサイトで使う字だけにした部分セット（`scripts/make_font.py` が作る。SIL OFL 1.1、`fonts/OFL.txt`） |
+| `img/hakase/` | 博士とフラスコの絵（いらすとや。利用規約は `img/hakase/CREDITS.txt`。ほかのファイルとは別に、いらすとやの規約が適用されます） |
 | `logic.js` `js/compat.js` | 診断の計算、2つの分子の相性（どちらも画面とテストの両方から使う） |
 | `img/mol/<分子ID>.svg` | 構造の絵（`scripts/make_structures.py` が PubChem の SMILES から描く） |
 | `og/<分子ID>.png` `og/site.png` `icons/` | SNS のカード用の画像（1200×630）とアイコン（`scripts/make-images.mjs` が作る） |
@@ -98,11 +100,11 @@
 
 ## オフライン・スマホ・キーボード・読み上げ
 - **PWA**：一度開くと、Service Worker（`sw.js`）がページ・データ・構造の絵を保存し、オフラインでも診断・図鑑・分子ページが動く。つながっているときはいつも新しい版を先に見にいく。ホーム画面に追加できる。
-- **速さ**：外部のフォント・ライブラリ・解析タグは使わない。トップページで読むのは HTML・CSS・JS 3つ・データ4つだけ。
+- **速さ**：外部のフォント・ライブラリ・解析タグは使わない。フォントはサイトに置いた部分セット（3つで約270KB）で、読みこむまではほかの字で表示する。
 - **スマホ**：幅 320px から横にはみ出さない。押すところは 44px 以上。
 - **キーボード**：Tab と Enter、または数字キー 1〜5 で答えられる。答えるとフォーカスが次の質問文に移る。「本文へ進む」リンクつき。
 - **読み上げ**：5段階のボタンには「「◯◯」にとても近い」のようなラベルがあり、質問番号と結果は `aria-live` で伝える。チャートの内容は文でも出す。
-- これらは `tests/e2e/site.test.mjs` が実際のブラウザ（Chromium）で確かめる（axe-core の WCAG 2 A/AA の重大な指摘がないことも、明るい画面・暗い画面の両方で見る）。
+- これらは `tests/e2e/site.test.mjs` が実際のブラウザ（Chromium）で確かめる（axe-core の WCAG 2 A/AA の重大な指摘がないことも、端末が暗い画面の設定でも、ページは明るい画面のまま崩れないことを見る）。
 
 ## 共有と検索のしくみ
 - 結果を共有するときのリンクは、分子ごとのページ `m/<分子ID>/?from=share` です。X などに貼ると、その分子の化学式・名前・構造の絵が入ったカード（OGP 画像）が出ます。リンクに入るのは分子の ID だけで、回答は入りません。
@@ -141,6 +143,7 @@ npm ci && npm run e2e                     # 画面のテスト（Playwright と 
 python scripts/fetch_pubchem.py           # 分子を足したら：PubChem から CID と SMILES を取る（要インターネット）
 pip install rdkit && python scripts/make_structures.py   # 構造の絵
 node scripts/make-images.mjs              # OGP 画像とアイコン（Playwright が必要。足りないものだけ作る）
+python scripts/make_font.py               # 字を足したら：フォントの部分セットを作り直す（要インターネット）
 python scripts/build.py                   # 分子ページ・図鑑・sitemap
 ```
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ぶんしんだん｜あなたは何の分子？</title>
 <meta name="description" content="16問に答えると、実在する分子からあなたの「分身」を1つ選びます。友だちの分子と混ぜたら、何が起きる？">
-<meta name="theme-color" content="#0f8b8d">
+<meta name="theme-color" content="#fffdf2">
 <link rel="canonical" href="https://yukijames25.github.io/bunshindan/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ぶんしんだん">
@@ -24,13 +24,11 @@
 </head>
 <body>
 <a class="skip" href="#main">本文へ進む</a>
-<header>
-<div class="wrap hero">
-<p class="kicker">16問・約2分</p>
-<h1>ぶんしん<span>だん</span></h1>
-<p class="lead">あなたの分身は、どの分子？<br>実在する分子だけから、1つを選びます。</p>
-<p class="lead invite" id="invite" hidden></p>
-</div>
+<header class="wrap hero">
+<p class="logo-sub">化学式しんだん</p>
+<h1 class="logo">ぶんしんだん</h1>
+<p class="tagline">あなたの分身は、どの分子？<br>実在する分子だけから、1つを選びます。</p>
+<p class="invite" id="invite" hidden></p>
 </header>
 
 <main class="wrap" id="main">
@@ -42,25 +40,38 @@
 <p class="note">あなたも診断すると、自分の分身とこの分子の反応が見られます。</p>
 </section>
 
-<section class="card" id="quiz" aria-busy="true">
+<section class="machine" id="quiz" aria-busy="true">
+<p class="machine-label" aria-hidden="true">しんだんマシン <span class="model">BS-16</span></p>
 <div class="prog" id="prog" role="progressbar" aria-label="進み具合" aria-valuemin="1" aria-valuemax="16" aria-valuenow="1"><i id="pbar"></i></div>
-<p class="qn" id="qn">Q1 / 16</p>
-<h2 class="qt" id="qt" tabindex="-1">読み込み中…</h2>
-<div id="opts"><p class="note" id="loading">質問を読み込んでいます。少しお待ちください。</p></div>
+<div class="window">
+<img class="hakase" src="img/hakase/hakase-smile.webp" width="96" height="130" alt="">
+<div><p class="qn" id="qn">Q1 / 16</p>
+<h2 class="qt" id="qt" tabindex="-1">読み込み中…</h2></div>
+</div>
+<div class="panel" id="opts"><p class="note" id="loading">質問を読み込んでいます。少しお待ちください。</p></div>
 <p class="note" id="hint" hidden>どちらに近いかを、5段階で選んでください（数字キーの 1〜5 でも選べます）。</p>
 <button class="link" id="back" type="button" hidden>ひとつ前に戻る</button>
 <button class="link" id="last" type="button" hidden>前回の結果を見る</button>
 </section>
 
-<section class="card res" id="reveal" hidden aria-labelledby="vhead">
-<h2 class="qn" id="vhead">分身をさがしています</h2>
+<section class="machine res" id="reveal" hidden aria-labelledby="vhead">
+<p class="machine-label" aria-hidden="true">しんだんマシン <span class="model">BS-16</span></p>
+<div class="window">
+<img class="hakase" id="vhakase" src="img/hakase/hakase-hmm.webp" width="96" height="130" alt="">
+<h2 class="qt" id="vhead">うーむ。<br>分身をさがしておる…</h2>
+</div>
+<div class="panel">
 <div class="vbars" id="vbars" aria-hidden="true"></div>
 <p class="formula roulette" id="vformula" aria-hidden="true">？</p>
+<div class="flask" aria-hidden="true"><img src="img/hakase/flask.webp" width="72" height="112" alt=""><i class="bub b1"></i><i class="bub b2"></i><i class="bub b3"></i><i class="bub b4"></i></div>
 <p class="note" id="vstep">回答の傾向をまとめています…</p>
 <button class="link" id="skip" type="button">すぐに結果を見る</button>
+</div>
 </section>
 
-<section class="card res" id="result" hidden tabindex="-1" aria-labelledby="rhead">
+<section class="card res cert" id="result" hidden tabindex="-1" aria-labelledby="rhead">
+<div class="card-head"><span class="card-no">分身認定書</span><span class="card-tag" id="rno"></span></div>
+<p class="stamp" aria-hidden="true"><span>分身</span><b>認定</b></p>
 <h2 class="qn" id="rhead">あなたの分身は</h2>
 <p class="formula" id="rformula"></p>
 <p class="mname" id="rname"></p>
