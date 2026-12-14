@@ -100,6 +100,9 @@
       return '<div class="vbar"><span>' + esc(ax.pos) + '</span><div class="bar"><i class="you" style="left:50%" data-to="' + pos(t[i]) + '"></i></div><span>' + esc(ax.neg) + "</span></div>";
     }).join("");
     $("vformula").textContent = "？";
+    box.classList.remove("boil"); delete box.dataset.found;
+    $("vhakase").src = "img/hakase/hakase-hmm.webp";
+    $("vhead").innerHTML = "うーむ。<br>分身をさがしておる…";
     $("vstep").textContent = "回答の傾向をまとめています…";
     $("live").textContent = "分身をさがしています。";
     box.hidden = false; box.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -109,7 +112,13 @@
     revealTimer = setInterval(function () {
       var ms = Date.now() - started;
       if (ms > 2600) { end(); return; }
+      if (ms > 2000 && !box.dataset.found) {
+        box.dataset.found = "1";
+        $("vhakase").src = "img/hakase/hakase-laugh.webp";
+        $("vhead").textContent = "見つかったぞ！";
+      }
       if (ms > 1000) {
+        box.classList.add("boil");
         $("vstep").textContent = M.length + "種の分子の目印と、近さをくらべています…";
         // 候補が、近い順に下から上がってくる（最後は1位の手前まで）
         var from = Math.min(ranked.length - 1, 12), k = Math.max(1, from - n); n++;
@@ -137,6 +146,7 @@
     var top = ranked[0], me = top.m;
     $("rformula").innerHTML = fml(me.formula);
     $("rname").textContent = me.ja;
+    $("rno").textContent = "PubChem No." + me.cid;
     $("rstruct").src = "img/mol/" + me.id + ".svg";
     $("rstruct").alt = me.ja + "の構造の絵";
     var atoms = C.parseFormula(me.formula);
