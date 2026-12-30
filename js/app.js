@@ -11,6 +11,7 @@
   var pairB = (params.get("b") || "").trim().toLowerCase() || null;     // 2つの分子を並べて見るリンク（?a=&b=）
   var shownAt = 0, revealTimer = null;
   var STORE = "bunshindan-picks-v3";
+  var GUARD = 160;   // ミリ秒。ダブルタップ（ふるえ）は防ぎ、急いで答える人のタップは落とさない長さ
   var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -34,7 +35,7 @@
 
   function choose(idx, k) {
     // ダブルタップで次の質問まで答えてしまわないよう、表示直後の入力と古い質問への入力は無視する
-    if (idx !== cur || cur >= Q.length || Date.now() - shownAt < 350) return;
+    if (idx !== cur || cur >= Q.length || Date.now() - shownAt < GUARD) return;
     pick[cur] = k; cur++;
     history.pushState({ q: cur }, "");
     if (cur >= Q.length) finish(true); else render(true);
@@ -57,7 +58,7 @@
     $("hint").hidden = false;
     $("back").hidden = cur === 0;
     $("last").hidden = cur !== 0 || !saved();
-    shownAt = Date.now();
+    shownAt = focus ? Date.now() : 0;   // 開いた直後の1問目は、待たずに押せる
     if (focus) { $("live").textContent = "Q" + (cur + 1) + " / " + Q.length; $("qt").focus({ preventScroll: true }); }
   }
 
@@ -325,9 +326,10 @@
   $("last").onclick = function () { var p = saved(); if (!p) return; pick = p; cur = Q.length; history.pushState({ q: cur }, ""); finish(false); };
   $("copy").onclick = function () {
     var u = $("copy").dataset.url;
+    var msg = ($("copy").dataset.text || "わたしと混ぜたら何が起きる？") + "\n" + u;
     function fallback() { $("copied").textContent = "このリンクを友だちに送ってください：" + u; }
     if (navigator.share) navigator.share({ title: "ぶんしんだん", text: $("copy").dataset.text || "わたしと混ぜたら何が起きる？", url: u }).catch(function () {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { $("copied").textContent = "リンクをコピーしました。友だちに送ると、2人の分子の反応が見られます。"; }, fallback);
+    else if (navigator.clipboard) navigator.clipboard.writeText(msg).then(function () { $("copied").textContent = "結果とリンクをコピーしました。友だちに送ると、2人の分子の反応が見られます。"; }, fallback);
     else fallback();
   };
 

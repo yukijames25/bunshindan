@@ -456,3 +456,21 @@ test("結果に出さない分子（noResult）でも、友だちのリンクと
   assert.deepEqual([...a.errors, ...b.errors], []);
   await b.ctx.close();
 });
+
+test("急いで続けてタップしても答えが抜けず、押した丸の色が次の質問に残らない", async () => {
+  const { page, ctx } = await phone();
+  await page.waitForSelector(".lv0");
+  const color = () => page.$eval(".lv0 i", (e) => getComputedStyle(e).backgroundColor);
+  const start = await color(), box = await page.locator(".lv0").boundingBox();
+  const x = box.x + box.width / 2, y = box.y + 20;
+  for (let i = 0; i < N; i++) {
+    await page.touchscreen.tap(x, y);   // 同じ場所を押し続ける（質問が変わっても丸の位置は動かない）
+    await page.waitForTimeout(230);
+    if (i < N - 1) {
+      assert.equal(await page.textContent("#qn"), `Q${i + 2} / ${N}`);
+      assert.equal(await color(), start, `Q${i + 2}`);
+    }
+  }
+  await page.waitForSelector("#result:not([hidden])");
+  await ctx.close();
+});
