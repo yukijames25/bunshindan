@@ -27,7 +27,7 @@
 <header class="wrap hero">
 <p class="logo-sub">化学式しんだん</p>
 <h1 class="logo">ぶんしんだん</h1>
-<p class="tagline">16問であなたのタイプと分身がわかる！<br>分身は、実在する分子から1つ選びます。</p>
+<p class="tagline">16問であなたのタイプと分身がわかる！<br>分身は、ぜんぶ実在する分子です。</p>
 <p class="invite" id="invite" hidden></p>
 </header>
 
@@ -72,7 +72,6 @@
 <section class="card res cert" id="result" hidden tabindex="-1" aria-labelledby="rhead">
 <div class="card-head"><span class="card-no">分身認定書</span></div>
 <p class="stamp" aria-hidden="true"><span>分身</span><b>認定</b></p>
-<div id="rtypebox">
 <h2 class="qn" id="rhead">あなたのタイプは</h2>
 <p class="tname" id="rtype"></p>
 <p class="tline" id="rline"></p>
@@ -83,12 +82,11 @@
 <div><dt>こうされるとうれしい</dt><dd id="rgood"></dd></div>
 <div><dt>これは苦手</dt><dd id="rbad"></dd></div>
 </dl>
-</div>
 <div class="twin">
-<p class="qn">分身の分子</p>
-<p class="mname" id="rname"></p>
-<p class="formula" id="rformula"></p>
-<p class="fact" id="rfact"></p>
+<p class="qn">あなたの分身は</p>
+<p class="nick" id="rnick"></p>
+<p class="fact" id="rochi"></p>
+<p class="formal"><span id="rname"></span> <span class="formula" id="rformula"></span></p>
 </div>
 </section>
 
@@ -111,24 +109,24 @@
 <div class="more-body">
 <section class="card res" aria-labelledby="mhead">
 <h2 class="qn" id="mhead">分身の分子のくわしい情報</h2>
+<p class="fact" id="rfact"></p>
 <p class="card-tag" id="rno"></p>
 <figure class="struct"><img id="rstruct" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="360" height="240" alt=""><figcaption>原子のつながり方（PubChem の構造データをもとに描いた図）</figcaption></figure>
 <div class="elems" id="relems"></div>
 <p class="src">出典：<a id="rsrc" href="#" target="_blank" rel="noopener"></a></p>
 <p class="src"><a id="rpage" href="zukan/">この分子のページ（反応と出典）を見る</a></p>
 <ul class="tags" id="rtags" aria-label="あなたの回答の傾向"></ul>
-<p class="note">タグはあなたの回答の傾向です。分子の性質とは関係ありません。</p>
+<p class="note">タグはあなたの回答の傾向です。</p>
 </section>
 
 <section class="card" id="why" hidden aria-labelledby="whead">
-<h2 class="qn" id="whead">なぜこの分子になったの？</h2>
+<h2 class="qn" id="whead">なぜこのタイプになったの？</h2>
 <p class="fact" id="wsum"></p>
 <div id="wchart"></div>
-<p class="legend"><i></i>あなたの回答の傾向<i class="m"></i>この分子に付けた目印</p>
 <div id="waxes"></div>
-<h3 class="qn sub">ほかの分身候補（次に近かった分子）</h3>
-<ol class="next" id="wnext"></ol>
-<p class="note">分子ごとの目印は、診断のためにこのサイトが割り当てたものです。分子の化学的な性質から決めたものではありません。</p>
+<h3 class="qn sub">となりのタイプ（答えが少し変わると、こちらになるかも）</h3>
+<p class="fact" id="wnext"></p>
+<p class="note">分身の分子は、タイプごとに「たとえ話」として選んだものです。分子の性質から性格がわかるわけではありません。</p>
 </section>
 
 <section class="card" id="partners" hidden aria-labelledby="phead">
@@ -142,7 +140,7 @@
 
 <footer>
 <p><a class="flink" href="zukan/">分子図鑑（全部の分子を見る）</a></p>
-<p>分子と反応は、実在するものだけを出典つきで載せています。化学式は PubChem と照合しています。<br>回答はどこにも送られません。友だちに送るリンクには、分子の名前だけが入ります。</p>
+<p>分子と反応は、実在するものだけを出典つきで載せています。化学式は PubChem と照合しています。<br>回答はどこにも送られません。友だちに送るリンクに入るのは分身の分子の名前だけで、開いた人にはあなたのタイプもわかります。</p>
 </footer>
 
 <script src="logic.js"></script>

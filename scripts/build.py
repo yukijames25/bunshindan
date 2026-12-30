@@ -146,7 +146,9 @@ def cat_link(m):
     return f'｜<a href="../../zukan/?c={c}">{esc(CAT_LABEL[c])}</a>' if c else ""
 
 
-def molecule_page(m, *, prev, nxt, elements, reactions, by_id):
+def molecule_page(m, *, prev, nxt, elements, reactions, by_id, ty=None):
+    """ty: この分子を分身にするタイプ（16種の分子だけ）。友だちに送ったときのカードと、さそい文に使う。"""
+    friend = f'友だちは「{esc(ty["name"])}」、分身は「{esc(ty["nick"])}」でした。' if ty else f'友だちの分身は、この「{esc(m["ja"])}」でした。'
     f = fml_text(m["formula"])
     rx = [r for r in reactions if m["id"] in r["pair"]]
     if rx:
@@ -156,7 +158,7 @@ def molecule_page(m, *, prev, nxt, elements, reactions, by_id):
     else:
         rx_html = f'<p class="fact">このサイトに登録した反応の中には、{esc(m["ja"])}が出てくるものはありません。</p>'
     body = f"""<nav class="crumbs" aria-label="現在地"><a href="../../">ぶんしんだん</a> › <a href="../../zukan/">分子図鑑</a> › {esc(m["ja"])}</nav>
-<p class="invite" id="invite" hidden>友だちの分身は、この「{esc(m["ja"])}」でした。あなたも診断すると、2人の分子を混ぜたときの反応がわかります。</p>
+<p class="invite" id="invite" hidden>{friend}あなたも診断すると、2人の分子を混ぜたときの反応がわかります。</p>
 <article class="card res">
 <h1><span class="formula">{fml(m["formula"])}</span><span class="mname">{esc(m["ja"])}</span></h1>
 <p class="en"><span lang="en">{esc(m["en"])}</span>{cat_link(m)}</p>
@@ -182,8 +184,8 @@ def molecule_page(m, *, prev, nxt, elements, reactions, by_id):
 </nav>
 <script>if(/[?&]from=share/.test(location.search))document.getElementById("invite").hidden=false</script>"""
     return layout(
-        title=f'{m["ja"]}（{f}）｜{SITE_NAME}',
-        description=f'{m["ja"]}（{f}）：{m["fact"]} 16問の化学式診断「ぶんしんだん」の分子のひとつ。あなたの分身はどの分子？',
+        title=f'{ty["name"]}の分身は「{ty["nick"]}」｜{SITE_NAME}' if ty else f'{m["ja"]}（{f}）｜{SITE_NAME}',
+        description=f'{ty["line"]}16問であなたのタイプと分身がわかる診断。分身の正体は{m["ja"]}（{f}）。' if ty else f'{m["ja"]}（{f}）：{m["fact"]} 16問の化学式診断「ぶんしんだん」の分子のひとつ。あなたの分身はどの分子？',
         path=f'm/{m["id"]}/', depth=2, body=body, og_image=f'og/{m["id"]}.png',
     )
 
@@ -236,10 +238,11 @@ def outputs():
     mols, reactions = load("molecules.json"), load("reactions.json")
     elements = {e["symbol"]: e for e in load("elements.json")}
     by_id = {m["id"]: m for m in mols}
+    types = {t["mol"]: t for t in load("types.json")["types"]}
     out = {}
     for i, m in enumerate(mols):
         out[f'm/{m["id"]}/index.html'] = molecule_page(
-            m, prev=mols[i - 1], nxt=mols[(i + 1) % len(mols)], elements=elements, reactions=reactions, by_id=by_id)
+            m, prev=mols[i - 1], nxt=mols[(i + 1) % len(mols)], elements=elements, reactions=reactions, by_id=by_id, ty=types.get(m["id"]))
     out["zukan/index.html"] = zukan_page(mols, reactions)
     out["sitemap.xml"] = sitemap(mols)
     out["robots.txt"] = f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}sitemap.xml\n"

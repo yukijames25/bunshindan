@@ -25,7 +25,7 @@ jobs:
     uses: yukijames25/ai-dev-hub/.github/workflows/implement.yml@main
     with:
       setup_command: >-
-        pip install --break-system-packages numpy fonttools brotli &&
+        pip install --break-system-packages fonttools brotli &&
         npm ci &&
         npm install --no-save playwright@1 &&
         npx playwright install --with-deps chromium

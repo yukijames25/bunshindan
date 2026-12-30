@@ -4,7 +4,7 @@
  *   1. 2つの分子の、出典つきで登録された反応
  *   2. 共通の相手：どちらとも反応する（登録がある）3つ目の分子
  *   3. 同じ元素：どちらの化学式にも入っている元素
- * 化学的な性質と性格は結びつけない。「目印の近さ」は診断用の目印どうしの近さで、化学の相性ではない。
+ * ここで出すのは分子の話だけで、性格の相性ではない。
  */
 (function (root) {
   "use strict";
@@ -60,15 +60,8 @@
     return { both: both, onlyA: onlyA, onlyB: onlyB };
   }
 
-  // 診断用の目印どうしの近さ（%）と、軸ごとの差（0〜2）。logic.js の一致度と同じ式。
-  function markerCloseness(axesA, axesB, K) {
-    var d = 0, per = [];
-    for (var i = 0; i < axesA.length; i++) { var x = (axesA[i] - axesB[i]) / K; per.push(Math.abs(x)); d += x * x; }
-    return { sim: Math.round(100 * (1 - Math.sqrt(d) / (2 * Math.sqrt(axesA.length)))), per: per };
-  }
-
-  // 相性画面に出すものをまとめる。me・friend は分子、R は反応の配列、K は目印の刻み。
-  function compat(me, friend, R, K) {
+  // 相性画面に出すものをまとめる。me・friend は分子、R は反応の配列。
+  function compat(me, friend, R) {
     var same = me.id === friend.id;
     var out = {
       same: same,
@@ -76,7 +69,6 @@
       common: same ? [] : commonPartners(R, me.id, friend.id),
       elements: sharedElements(me.formula, friend.formula),
       atoms: [atomCount(me.formula), atomCount(friend.formula)],
-      markers: markerCloseness(me.axes, friend.axes, K),
       noble: me.noble ? me : friend.noble ? friend : null
     };
     out.tier = out.reaction ? "reaction" : out.common.length ? "common" : out.elements.both.length ? "elements" : "none";
@@ -84,7 +76,7 @@
   }
 
   var api = { parseFormula: parseFormula, atomCount: atomCount, reactionFor: reactionFor, partnersOf: partnersOf,
-    commonPartners: commonPartners, sharedElements: sharedElements, markerCloseness: markerCloseness, compat: compat };
+    commonPartners: commonPartners, sharedElements: sharedElements, compat: compat };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.BunshinCompat = api;
 })(this);

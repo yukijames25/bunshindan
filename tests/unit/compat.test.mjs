@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
 const C = require("../../js/compat.js");
 const load = (n) => JSON.parse(readFileSync(new URL(`../../data/${n}.json`, import.meta.url), "utf8"));
-const M = load("molecules"), R = load("reactions"), Q = load("questions");
+const M = load("molecules"), R = load("reactions");
 const by = Object.fromEntries(M.map((m) => [m.id, m]));
 
 test("化学式を原子の数に分ける（かっこ・2文字の元素）", () => {
@@ -25,7 +25,7 @@ test("登録された反応は、順番を入れかえても見つかる", () =>
 
 test("全部の反応について、相性は「反応」になり、その反応が返る", () => {
   for (const r of R) {
-    const c = C.compat(by[r.pair[0]], by[r.pair[1]], R, Q.scale);
+    const c = C.compat(by[r.pair[0]], by[r.pair[1]], R);
     assert.equal(c.tier, "reaction", r.id);
     assert.equal(c.reaction.id, r.id);
   }
@@ -49,17 +49,11 @@ test("同じ元素・ちがう元素", () => {
   assert.deepEqual(C.sharedElements("He", "NaCl").both, []);
 });
 
-test("目印の近さ：同じなら100%、端と端なら0%", () => {
-  assert.equal(C.markerCloseness([3, -2, 0, 5], [3, -2, 0, 5], 10).sim, 100);
-  assert.equal(C.markerCloseness([10, 10, 10, 10], [-10, -10, -10, -10], 10).sim, 0);
-});
-
 test("どの2つの組み合わせでも、相性の中身がそろっている", () => {
   const tiers = { reaction: 0, common: 0, elements: 0, none: 0 };
   for (const a of M) for (const b of M) {
-    const c = C.compat(a, b, R, Q.scale);
+    const c = C.compat(a, b, R);
     tiers[c.tier]++;
-    assert.ok(c.markers.sim >= 0 && c.markers.sim <= 100);
     assert.equal(c.same, a.id === b.id);
     if (c.same) assert.deepEqual(c.common, []);
     if (c.noble) assert.ok(a.noble || b.noble);

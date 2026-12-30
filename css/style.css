@@ -228,9 +228,9 @@ main.wrap > [hidden] { display: none; }
 .manual dt { font-size: 0.72rem; font-weight: 800; color: var(--ink-soft); }
 .manual dd { margin: 0; font-size: 0.95rem; font-weight: 800; line-height: 1.6; }
 .twin { margin-top: 18px; padding-top: 12px; border-top: 3px double var(--ink); }
-.twin .mname { font-size: 1.1rem; margin: 0; }
-.twin .formula { font-size: clamp(1.6rem, 8vw, 2.2rem); text-shadow: 2px 2px 0 var(--signal); margin-bottom: 8px; }
-.twin .fact { font-size: 0.85rem; line-height: 1.8; background-size: 100% 1.8em; }
+.nick { font-size: clamp(1.15rem, 6vw, 1.5rem); font-weight: 800; line-height: 1.4; margin: 2px 0 8px; word-break: auto-phrase; text-wrap: balance; }
+.formal { font-size: 0.8rem; font-weight: 800; color: var(--ink-soft); margin: 8px 0 0; }
+.twin .formula { display: inline-block; font-size: 0.95rem; text-shadow: none; margin: 0; }
 
 /* 「くわしく見る」 */
 .more { margin: 0; font-size: 1rem; }
@@ -301,29 +301,21 @@ main.wrap > [hidden] { display: none; }
 #shareBox[hidden] { display: none; }
 
 /* ---------- なぜこの分子？（チャートと軸） ---------- */
-.legend { font-size: 0.75rem; font-weight: 800; color: var(--ink-soft); margin: 8px 0 0; }
-.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--tomato); border: 2px solid var(--ink); margin: 0 4px 0 0; vertical-align: -1px; }
-.legend i.m { background: var(--lab); border-radius: 2px; transform: rotate(45deg); margin-left: 10px; }
 .ax { margin: 14px 0 0; }
 .axh { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 0.7rem; font-weight: 800; color: var(--ink-soft); }
 .axh span { white-space: nowrap; }
 .axh b { flex: 1; font-size: 0.8rem; color: var(--ink); text-align: center; }
-.axline { display: block; font-size: 0.8rem; margin-top: 2px; }
 .bar { position: relative; height: 12px; border-radius: 99px; background: var(--paper); border: 2px solid var(--ink); margin: 6px 8px; }
 .bar i { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2px solid var(--ink); }
 .bar .you { background: var(--tomato); }
-.bar .mol { background: var(--lab); border-radius: 3px; transform: rotate(45deg); }
 .radar { display: block; width: 100%; max-width: 380px; height: auto; margin: 10px auto 0; }
 .radar .ring { fill: none; stroke: var(--grid-strong); stroke-width: 1.5; }
 .radar .spoke { stroke: var(--grid-strong); stroke-width: 1.5; }
 .radar .py { fill: var(--tomato); fill-opacity: .3; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
-.radar .pm { fill: var(--lab); fill-opacity: .25; stroke: var(--lab-dark); stroke-width: 2.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
 .radar text { font-family: var(--font); font-size: 11px; font-weight: 800; fill: var(--ink); }
 details { font-size: 0.8rem; margin: 4px 0 0; }
 summary { cursor: pointer; color: var(--ink); font-weight: 800; padding: 10px 0; }
 details ul { margin: 4px 0 0; padding-left: 20px; }
-.next { margin: 6px 0 0; padding-left: 22px; }
-.next li { margin: 4px 0; }
 
 /* ---------- 相性（2つの分子を混ぜる） ---------- */
 .mix { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 4px; }

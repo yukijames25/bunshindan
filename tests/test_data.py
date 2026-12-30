@@ -110,15 +110,6 @@ class MoleculeTest(unittest.TestCase):
             self.assertEqual(bool(m.get("noble")), is_noble, m["id"])
 
 
-class NoResultTest(unittest.TestCase):
-    def test_reason_is_written_and_molecule_is_kept(self):
-        hidden = [m for m in MOLECULES if "noResult" in m]
-        self.assertTrue(hidden)
-        for m in hidden:
-            self.assertTrue(m["noResult"].strip(), m["id"])
-            self.assertTrue((ROOT / "m" / m["id"] / "index.html").exists(), m["id"])   # 分子ページは残す
-
-
 class ReactionTest(unittest.TestCase):
     def test_unique_ids(self):
         self.assertEqual(len({r["id"] for r in REACTIONS}), len(REACTIONS))
@@ -201,6 +192,34 @@ TYPE_FIXED = {
     "----": ("マイワールド住人", "予定がなくなった瞬間が、いちばんうれしい人。"),
 }
 
+# 人に重ねると悪口に見える分子（毒・悪臭・病気・事件などを連想させるもの）。分身には使わない。図鑑・反応・古いリンクには残す。
+NOT_A_TWIN = {
+    "nh3", "co", "methanol", "hcl", "naoh", "cao", "so2", "h2s", "fe2o3", "mgo", "n2o", "urea", "aspirin",
+    "theobromine", "naphthalene", "no2", "benzene", "sulfur", "agno3", "formic", "butyric", "bilirubin",
+    "luminol", "cholesterol", "uricacid", "vinylchloride", "ethyleneglycol", "formaldehyde", "nitroglycerin",
+    "hydrazine", "toluene",
+}
+
+# 16タイプの分身（決定した組）。
+TYPE_TWINS = {
+    "++++": "geraniol",
+    "+++-": "h2o",
+    "++-+": "kr",
+    "++--": "acetylene",
+    "+-++": "propane",
+    "+-+-": "limonene",
+    "+--+": "capsaicin",
+    "+---": "he",
+    "-+++": "naoac",
+    "-++-": "nacl",
+    "-+-+": "menthol",
+    "-+--": "aspartame",
+    "--++": "n2",
+    "--+-": "luciferin",
+    "---+": "aitc",
+    "----": "ar",
+}
+
 
 class TypesTest(unittest.TestCase):
     TYPES = load("types.json")["types"]
@@ -216,9 +235,9 @@ class TypesTest(unittest.TestCase):
 
     def test_fields(self):
         for t in self.TYPES:
-            self.assertEqual(set(t), {"key", "name", "line", "aru", "good", "bad"}, t["key"])
+            self.assertEqual(set(t), {"key", "name", "line", "aru", "good", "bad", "mol", "nick", "ochi"}, t["key"])
             self.assertEqual(len(t["aru"]), 3, t["key"])
-            for s in [t["name"], t["line"], t["good"], t["bad"], *t["aru"]]:
+            for s in [t["name"], t["line"], t["good"], t["bad"], t["nick"], t["ochi"], *t["aru"]]:
                 self.assertTrue(isinstance(s, str) and s.strip(), t["key"])
             self.assertEqual(len(set(t["aru"])), 3, t["key"])
 
@@ -231,6 +250,14 @@ class TypesTest(unittest.TestCase):
         axes = load("questions.json")["axes"]
         self.assertEqual([a["pos"] for a in axes], ["行動派", "実用派", "やさしさ担当", "みんなと派"])
 
+    def test_twins(self):
+        # 分身はタイプごとに1つ。実在する（データにある）分子で、重ならず、人に重ねると悪口に見えるものは使わない
+        self.assertEqual({t["key"]: t["mol"] for t in self.TYPES}, TYPE_TWINS)
+        self.assertEqual(len(set(TYPE_TWINS.values())), 16)
+        self.assertEqual(len({t["nick"] for t in self.TYPES}), 16)
+        self.assertLessEqual(set(TYPE_TWINS.values()), {m["id"] for m in MOLECULES})
+        self.assertFalse(set(TYPE_TWINS.values()) & NOT_A_TWIN)
+
     def test_fixed_text(self):
         got = {t["key"]: (t["name"], t["line"]) for t in self.TYPES}
         self.assertEqual(got, TYPE_FIXED)
@@ -240,9 +267,8 @@ class TypesTest(unittest.TestCase):
         def w(s):
             return sum(2 if ord(c) > 0x10FF else 1 for c in s)
         for t in self.TYPES:
-            for m in MOLECULES:
-                short = f"ぶんしんだんの結果、わたしは「{t['name']}」。分身は「{m['ja']}」でした。\nわたしと混ぜたら何が起きる？\n#ぶんしんだん"
-                self.assertLessEqual(w(short) + 23, 280, (t["key"], m["id"]))
+            short = f"ぶんしんだんの結果、わたしは「{t['name']}」。分身は「{t['nick']}」でした。\nわたしと混ぜたら何が起きる？\n#ぶんしんだん"
+            self.assertLessEqual(w(short) + 23, 280, t["key"])
 
 
 if __name__ == "__main__":

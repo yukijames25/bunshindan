@@ -90,16 +90,17 @@ test("16問に答えると、出典つきの結果・構造の絵・チャート
   await openMore(page);
   assert.ok(await page.$eval("#rstruct", (img) => img.complete && img.naturalWidth > 0), "構造の絵が出ていない");
   assert.equal(await page.getAttribute("#rstruct", "alt"), `${me.ja}の構造の絵`);
-  assert.equal(await page.$$eval("#wchart svg polygon.py, #wchart svg polygon.pm", (e) => e.length), 2);
+  assert.equal(await page.$$eval("#wchart svg polygon.py", (e) => e.length), 1);
   assert.equal(await page.$$eval("#waxes .ax", (e) => e.length), Q.axes.length);
-  assert.equal(await page.$$eval("#wnext li", (e) => e.length), 3);
-  assert.match(await page.textContent("#wsum"), new RegExp(`${M.filter((m) => !m.noResult).length}種の分子の中でいちばん近い`));
+  const near = await page.textContent("#wnext");
+  assert.ok(TY.some((t) => t.name !== typeOf().name && near === `${t.name}：${t.line}`), near);
+  assert.ok((await page.textContent("#wsum")).includes(`「${typeOf().name}」`));
   assert.doesNotMatch(await page.textContent("main"), /undefined|NaN/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test("結果の主役はタイプ：名前・ひとこと・あるある3つ・取扱説明書・分身の分子（化学式つき）の順に出る", async () => {
+test("結果の主役はタイプ：名前・ひとこと・あるある3つ・取扱説明書・分身（呼び名・オチ・正式名と化学式）の順に出る", async () => {
   const { ctx, page, errors } = await phone();
   await answerAll(page);
   const ty = typeOf();
@@ -109,22 +110,24 @@ test("結果の主役はタイプ：名前・ひとこと・あるある3つ・�
   assert.equal(await page.textContent("#rgood"), ty.good);
   assert.equal(await page.textContent("#rbad"), ty.bad);
   const name = await page.textContent("#rname");
-  const mol = M.find((m) => m.ja === name);
-  assert.ok(mol);
+  const mol = M.find((m) => m.id === ty.mol);
+  assert.equal(name, mol.ja, "タイプの分身と、出ている分子がちがう");
+  assert.equal(await page.textContent("#rnick"), ty.nick);
+  assert.equal(await page.textContent("#rochi"), ty.ochi);
   assert.equal((await page.textContent("#rformula")).replace(/\s/g, ""), mol.formula);
-  const y = await page.evaluate(() => ["rtype", "rline", "raru", "rgood", "rname", "rformula", "shareBox"].map((i) => document.getElementById(i).getBoundingClientRect().top));
+  const y = await page.evaluate(() => ["rtype", "rline", "raru", "rgood", "rnick", "rochi", "rname", "shareBox"].map((i) => document.getElementById(i).getBoundingClientRect().top));
   assert.deepEqual(y, [...y].sort((a, b) => a - b), "上から順に並んでいない");
-  for (const id of ["rtype", "rline", "raru", "rgood", "rbad", "rname", "rformula", "rfact"]) assert.equal(await page.isVisible("#" + id), true, id);
-  assert.match(await page.textContent("#live"), new RegExp(`あなたのタイプは、${ty.name}。分身は、${name}です。`));
+  for (const id of ["rtype", "rline", "raru", "rgood", "rbad", "rnick", "rochi", "rname", "rformula"]) assert.equal(await page.isVisible("#" + id), true, id);
+  assert.match(await page.textContent("#live"), new RegExp(`あなたのタイプは、${ty.name}。分身は、${ty.nick}です。`));
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test("「くわしく見る」は最初は閉じていて、開くと構造の絵・出典・なぜこの分子？・反応の一覧が見える。外には軸名が出ない", async () => {
+test("「くわしく見る」は最初は閉じていて、開くと構造の絵・出典・なぜこのタイプ？・反応の一覧が見える。外には軸名が出ない", async () => {
   const { ctx, page, errors } = await phone();
   await answerAll(page);
   assert.equal(await page.$eval("#more", (d) => d.open), false);
-  for (const id of ["rstruct", "rsrc", "wchart", "plist", "rtags"]) assert.equal(await page.isVisible("#" + id), false, `閉じているのに ${id} が見えている`);
+  for (const id of ["rstruct", "rsrc", "rfact", "wchart", "plist", "rtags"]) assert.equal(await page.isVisible("#" + id), false, `閉じているのに ${id} が見えている`);
   // 閉じているあいだ、結果と共有の部分に軸の名前や「まんなか」は出ない
   const outside = (await page.textContent("#result")) + (await page.textContent("#shareBox"));
   for (const ax of Q.axes) { assert.ok(!outside.includes(ax.pos), ax.pos); assert.ok(!outside.includes(ax.neg), ax.neg); }
@@ -175,7 +178,7 @@ test("共有リンクに入るのは分子の ID だけ。回答はどこにも�
   assert.match(x.searchParams.get("text"), /#ぶんしんだん/);
   const ty = typeOf();
   assert.ok(x.searchParams.get("text").includes(`わたしは「${ty.name}」。${ty.line}`), "共有文にタイプ名とひとことがない");
-  assert.ok(x.searchParams.get("text").includes(`分身は「${name}」でした。`));
+  assert.ok(x.searchParams.get("text").includes(`分身は「${ty.nick}」でした。`));
   assert.ok(!x.searchParams.get("text").includes(ty.aru[0]), "回答の中身が共有文に入っている");
   assert.equal(new URL(url).search, "?from=share");
   // 診断のあいだに出た通信は、ぜんぶ自分のサイトのファイルの読みこみ（GET）だけ
@@ -443,9 +446,9 @@ test("16タイプのどの名前も、幅320pxで1行に収まり、スタンプ
   await ctx.close();
 });
 
-test("結果に出さない分子（noResult）でも、友だちのリンクと2人のリンクは今までどおり動く", async () => {
+test("分身にならない分子でも、友だちのリンクと2人のリンクは今までどおり動く", async () => {
   const hidden = M.find((m) => m.id === "h2s");
-  assert.ok(hidden.noResult);
+  assert.ok(!TY.some((t) => t.mol === hidden.id));
   const a = await phone("?a=h2s");
   await a.page.waitForSelector(".lv");
   assert.match(await a.page.textContent("#invite"), new RegExp(hidden.ja));
