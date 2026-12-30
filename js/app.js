@@ -5,7 +5,7 @@
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
   var B = window.Bunshin, C = window.BunshinCompat;
-  var Q = [], AX = [], M = [], R = [], E = {}, TY = {}, cur = 0, pick = [];
+  var Q = [], AX = [], M = [], R = [], E = {}, TY = {}, REL = {}, RARE = [], cur = 0, pick = [];
   var params = new URLSearchParams(location.search);
   var partner = (params.get("a") || "").trim().toLowerCase() || null;   // 友だちの分子（共有リンクから）
   var pairB = (params.get("b") || "").trim().toLowerCase() || null;     // 2つの分子を並べて見るリンク（?a=&b=）
@@ -235,6 +235,28 @@
     $("why").hidden = false;
   }
 
+  /* ---------- 2人の相性 ---------- */
+  // どちらも分身になる分子なら、タイプどうしの関係。古いリンクのほかの分子なら null
+  function relation(a, b) {
+    var ta = typeOf(a.id), tb = typeOf(b.id);
+    if (!ta || !tb) return null;
+    return { a: ta, b: tb, r: REL[C.relationKey(ta.key, tb.key)], rare: C.rareFor(RARE, a.id, b.id) };
+  }
+  function relationHtml(x, me, friend, whoA, whoB) {
+    function person(t, who) { return '<div class="ptile"><small>' + esc(who) + "</small><b>" + esc(t.name) + "</b><span>" + esc(t.nick) + "</span></div>"; }
+    return '<div class="pair">' + person(x.a, whoA) + '<span class="plus" aria-hidden="true">×</span>' + person(x.b, whoB) + "</div>" +
+      '<p class="qn">2人の関係は</p><p class="rel">' + esc(x.r.name) + "</p>" +
+      '<dl class="manual"><div><dt>2人のあるある</dt><dd>' + esc(x.r.aru) + "</dd></div><div><dt>うまくいくコツ</dt><dd>" + esc(x.r.tip) + "</dd></div></dl>" +
+      (x.rare ? '<div class="rare"><p class="rare-h">レア！ 本物の化学反応がある2人</p><p>' + esc(x.rare.line) + "</p></div>" : "") +
+      '<details class="chem"><summary>分身どうしを混ぜると？（化学の話）</summary>' + compatHtml(me, friend, whoA, whoB) + "</details>";
+  }
+  // X に貼る文。長すぎるときは、あるあるを省く（タイプのない分子どうしなら分子の名前だけ）
+  function relationText(x, me, p) {
+    if (!x) return "ぶんしんだんで、" + me.ja + "と" + p.ja + "を混ぜてみました。\n#ぶんしんだん";
+    var head = "「" + x.a.name + "」と「" + x.b.name + "」の関係は、「" + x.r.name + "」でした。", tag = "\n#ぶんしんだん";
+    return xLength(head + x.r.aru + tag) > 280 ? head + tag : head + x.r.aru + tag;
+  }
+
   /* ---------- 2つの分子を混ぜると ---------- */
   function reactionHtml(r) {
     return '<p class="eq">' + side(r.lhs) + " → " + side(r.rhs) + '</p><p><span class="kind">' + esc(r.ja) + "｜" + esc(r.kind) + "</span></p>" +
@@ -270,10 +292,11 @@
   function showReaction(me) {
     var box = $("react"); box.hidden = true;
     var p = partner && byId(partner); if (!p) return;
-    $("xhead").textContent = "あなた（" + me.ja + "）と友だち（" + p.ja + "）を混ぜると";
+    var x = relation(me, p);
+    $("xhead").textContent = x ? "友だちとの相性" : "あなた（" + me.ja + "）と友だち（" + p.ja + "）を混ぜると";
     var link = location.href.split(/[?#]/)[0] + "?a=" + encodeURIComponent(p.id) + "&b=" + encodeURIComponent(me.id);
-    $("xbody").innerHTML = compatHtml(me, p, "あなた", "友だち") +
-      '<div class="acts"><a href="https://x.com/intent/post?text=' + encodeURIComponent("ぶんしんだんで、" + me.ja + "と" + p.ja + "を混ぜてみました。\n#ぶんしんだん") + "&url=" + encodeURIComponent(link) + '" target="_blank" rel="noopener">𝕏 2人の結果をポスト</a></div>';
+    $("xbody").innerHTML = (x ? relationHtml(x, me, p, "あなた", "友だち") : compatHtml(me, p, "あなた", "友だち")) +
+      '<div class="acts"><a href="https://x.com/intent/post?text=' + encodeURIComponent(relationText(x, me, p)) + "&url=" + encodeURIComponent(link) + '" target="_blank" rel="noopener">𝕏 2人の結果をポスト</a></div>';
     box.hidden = false;
   }
 
@@ -323,14 +346,16 @@
     M = d[0]; R = d[1]; d[2].forEach(function (e) { E[e.symbol] = e; });
     Q = d[3].questions; AX = d[3].axes;
     d[4].types.forEach(function (x) { TY[x.key] = x; });
+    d[4].relations.forEach(function (x) { REL[x.diff] = x; }); RARE = d[4].rare;
     var p = partner && byId(partner), b = pairB && byId(pairB);
     if (p && b) {
       // 2つの分子を並べて見るリンク：診断しなくても、2つの反応が見られる
-      $("pvhead").textContent = p.ja + "と" + b.ja + "を混ぜると";
-      $("pvbody").innerHTML = compatHtml(b, p, "ひとりめ", "ふたりめ");
+      var x = relation(b, p);
+      $("pvhead").textContent = x ? "この2人の相性" : p.ja + "と" + b.ja + "を混ぜると";
+      $("pvbody").innerHTML = (x ? relationHtml : function (_x, m, f, s, t) { return compatHtml(m, f, s, t); })(x, b, p, "ひとりめ", "ふたりめ");
       $("pairview").hidden = false;
     }
-    if (p) { var pt = typeOf(p.id); $("invite").textContent = (pt ? "友だちは「" + pt.name + "」、分身は「" + pt.nick + "」でした。" : "友だちの分身は「" + p.ja + "」でした。") + "あなたも診断すると、2人の反応がわかります。"; $("invite").hidden = false; }
+    if (p) { var pt = typeOf(p.id); $("invite").textContent = (pt ? "友だちは「" + pt.name + "」、分身は「" + pt.nick + "」でした。" : "友だちの分身は「" + p.ja + "」でした。") + "あなたも診断すると、2人の" + (pt ? "相性" : "反応") + "がわかります。"; $("invite").hidden = false; }
     else partner = null;
     history.replaceState({ q: 0 }, "");
     $("quiz").removeAttribute("aria-busy");

@@ -158,7 +158,7 @@ def molecule_page(m, *, prev, nxt, elements, reactions, by_id, ty=None):
     else:
         rx_html = f'<p class="fact">このサイトに登録した反応の中には、{esc(m["ja"])}が出てくるものはありません。</p>'
     body = f"""<nav class="crumbs" aria-label="現在地"><a href="../../">ぶんしんだん</a> › <a href="../../zukan/">分子図鑑</a> › {esc(m["ja"])}</nav>
-<p class="invite" id="invite" hidden>{friend}あなたも診断すると、2人の分子を混ぜたときの反応がわかります。</p>
+<p class="invite" id="invite" hidden>{friend}あなたも診断すると、2人の{"相性" if ty else "分子を混ぜたときの反応"}がわかります。</p>
 <article class="card res">
 <h1><span class="formula">{fml(m["formula"])}</span><span class="mname">{esc(m["ja"])}</span></h1>
 <p class="en"><span lang="en">{esc(m["en"])}</span>{cat_link(m)}</p>
@@ -169,7 +169,7 @@ def molecule_page(m, *, prev, nxt, elements, reactions, by_id, ty=None):
 <p class="src">化学式の照合先：<a href="https://pubchem.ncbi.nlm.nih.gov/compound/{m["cid"]}" rel="noopener">PubChem CID {m["cid"]}</a></p>
 </article>
 <div class="acts">
-<a class="p" href="../../?a={esc(m["id"])}">診断して、{esc(m["ja"])}と反応させる</a>
+<a class="p" href="../../?a={esc(m["id"])}">診断して、{"友だちとの相性を見る" if ty else esc(m["ja"]) + "と反応させる"}</a>
 <a href="../../">ふつうに診断する（16問・約2分）</a>
 </div>
 <section class="card" aria-labelledby="rxh">

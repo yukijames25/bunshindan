@@ -4,7 +4,7 @@
  *   1. 2つの分子の、出典つきで登録された反応
  *   2. 共通の相手：どちらとも反応する（登録がある）3つ目の分子
  *   3. 同じ元素：どちらの化学式にも入っている元素
- * ここで出すのは分子の話だけで、性格の相性ではない。
+ * これは分子の話だけ。2人の性格の相性は relationKey（4つの軸のどこが違うか）で決める。
  */
 (function (root) {
   "use strict";
@@ -60,6 +60,14 @@
     return { both: both, onlyA: onlyA, onlyB: onlyB };
   }
 
+  // 2つのタイプのキー（例 "++--"）で、軸ごとに同じなら "="、違えば "x"。data/types.json の relations の diff と対応する
+  function relationKey(a, b) {
+    return a.split("").map(function (c, i) { return c === b[i] ? "=" : "x"; }).join("");
+  }
+
+  // 分身どうしに、特別な一文がある組（順番は問わない）。なければ null
+  function rareFor(list, a, b) { return reactionFor(list, a, b); }
+
   // 相性画面に出すものをまとめる。me・friend は分子、R は反応の配列。
   function compat(me, friend, R) {
     var same = me.id === friend.id;
@@ -76,7 +84,7 @@
   }
 
   var api = { parseFormula: parseFormula, atomCount: atomCount, reactionFor: reactionFor, partnersOf: partnersOf,
-    commonPartners: commonPartners, sharedElements: sharedElements, compat: compat };
+    commonPartners: commonPartners, sharedElements: sharedElements, compat: compat, relationKey: relationKey, rareFor: rareFor };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.BunshinCompat = api;
 })(this);

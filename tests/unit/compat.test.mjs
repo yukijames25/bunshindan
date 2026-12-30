@@ -49,6 +49,17 @@ test("同じ元素・ちがう元素", () => {
   assert.deepEqual(C.sharedElements("He", "NaCl").both, []);
 });
 
+test("タイプの関係：入れかえても同じで、全部の組に1つある", () => {
+  const T = load("types");
+  for (const a of T.types) for (const b of T.types) {
+    const k = C.relationKey(a.key, b.key);
+    assert.equal(k, C.relationKey(b.key, a.key));
+    assert.equal(T.relations.filter((r) => r.diff === k).length, 1);
+    assert.deepEqual(C.rareFor(T.rare, a.mol, b.mol), C.rareFor(T.rare, b.mol, a.mol));
+  }
+  assert.equal(C.relationKey("++--", "+-+-"), "=xx=");
+});
+
 test("どの2つの組み合わせでも、相性の中身がそろっている", () => {
   const tiers = { reaction: 0, common: 0, elements: 0, none: 0 };
   for (const a of M) for (const b of M) {

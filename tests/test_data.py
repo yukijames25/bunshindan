@@ -258,6 +258,24 @@ class TypesTest(unittest.TestCase):
         self.assertLessEqual(set(TYPE_TWINS.values()), {m["id"] for m in MOLECULES})
         self.assertFalse(set(TYPE_TWINS.values()) & NOT_A_TWIN)
 
+    def test_relations_cover_every_pair(self):
+        # 4つの軸のどこが違うか（16通り）に1つずつ。どの2人にも必ず相性が出る
+        import itertools
+        rel = load("types.json")["relations"]
+        self.assertEqual(sorted(r["diff"] for r in rel), sorted("".join(c) for c in itertools.product("=x", repeat=4)))
+        self.assertEqual(len({r["name"] for r in rel}), 16)
+        for r in rel:
+            self.assertEqual(set(r), {"diff", "name", "aru", "tip"})
+            self.assertTrue(all(v.strip() for v in r.values()), r["diff"])
+
+    def test_rare_pairs_have_real_reactions(self):
+        # レアは、出典つきの反応がある組だけ。毒のある塩素が出る「食塩と水」は盛り上げない
+        rare = {frozenset(r["pair"]) for r in load("types.json")["rare"]}
+        twins = set(TYPE_TWINS.values())
+        real = {frozenset(r["pair"]) for r in REACTIONS if set(r["pair"]) <= twins}
+        self.assertEqual(rare, real - {frozenset(("nacl", "h2o"))})
+        self.assertEqual(len(rare), len(load("types.json")["rare"]))
+
     def test_fixed_text(self):
         got = {t["key"]: (t["name"], t["line"]) for t in self.TYPES}
         self.assertEqual(got, TYPE_FIXED)
