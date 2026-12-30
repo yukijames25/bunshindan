@@ -15,7 +15,7 @@ import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from diagnosis import W, counts, load  # noqa: E402
+from diagnosis import W, candidates, counts, load  # noqa: E402
 from respondents import state_weights  # noqa: E402
 
 
@@ -69,13 +69,14 @@ def assign(questions, n_axes, k, K):
 def main():
     qd = load("questions.json")
     mols = load("molecules.json")
-    targets = assign(qd["questions"], len(qd["axes"]), len(mols), qd["scale"])
+    shown = candidates(mols)   # 結果に出さない分子の目印は、相性の画面で使うので前のまま残す
+    targets = assign(qd["questions"], len(qd["axes"]), len(shown), qd["scale"])
     # 割り当ては分子の並び順と代表点の並び順（辞書順）で決める。化学的な意味はない。
-    for m, t in zip(mols, targets):
+    for m, t in zip(shown, targets):
         m["axes"] = t
     text = ",\n".join(" " + json.dumps(m, ensure_ascii=False) for m in mols)
     (ROOT / "data" / "molecules.json").write_text("[\n" + text + "\n]\n", encoding="utf-8")
-    print(f"{len(mols)} 分子の目印を更新しました")
+    print(f"{len(shown)} 分子の目印を更新しました")
 
 
 if __name__ == "__main__":

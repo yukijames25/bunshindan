@@ -38,6 +38,11 @@ def type_key(questions, picks, n_axes):
     return key
 
 
+def candidates(molecules):
+    """診断の結果に出す分子（logic.js の candidates と同じ）。noResult の分子は結果にだけ出さない。"""
+    return [m for m in molecules if not m.get("noResult")]
+
+
 def pick_hash(picks):
     h = 0
     for p in picks:
