@@ -207,6 +207,30 @@ main.wrap > [hidden] { display: none; }
 .cert.pop .stamp { animation: stamp .45s .25s cubic-bezier(.3,1.6,.5,1) both; }
 @keyframes stamp { from { transform: rotate(-14deg) scale(2.2); opacity: 0; } to { transform: rotate(-14deg) scale(1); opacity: 1; } }
 
+/* タイプ（結果の主役） */
+.tname { font-size: clamp(1.7rem, 8.5vw, 2.3rem); font-weight: 800; line-height: 1.25; margin: 2px 0 6px; text-shadow: 3px 3px 0 var(--signal); overflow-wrap: anywhere; padding-right: 64px; }
+.tline { font-size: 1rem; font-weight: 800; line-height: 1.7; margin: 0 0 8px; }
+.card h3.qn.sub { text-align: left; margin-top: 14px; }
+.aru { list-style: none; margin: 6px 0 0; padding: 0; text-align: left; }
+.aru li { position: relative; padding: 8px 10px 8px 34px; margin: 0 0 8px; font-size: 0.95rem; font-weight: 800; line-height: 1.6; border: 2px solid var(--ink); border-radius: 10px; background: var(--white); }
+.aru li::before { content: "✔"; position: absolute; left: 10px; top: 8px; color: var(--tomato-dark); }
+.manual { margin: 6px 0 0; text-align: left; display: grid; gap: 8px; }
+.manual div { border-left: 6px solid var(--signal); padding: 4px 10px; background: var(--white); }
+.manual dt { font-size: 0.72rem; font-weight: 800; color: var(--ink-soft); }
+.manual dd { margin: 0; font-size: 0.95rem; font-weight: 800; line-height: 1.6; }
+.twin { margin-top: 18px; padding-top: 12px; border-top: 3px double var(--ink); }
+.twin .mname { font-size: 1.1rem; margin: 0; }
+.twin .formula { font-size: clamp(1.6rem, 8vw, 2.2rem); text-shadow: 2px 2px 0 var(--signal); margin-bottom: 8px; }
+.twin .fact { font-size: 0.85rem; line-height: 1.8; background-size: 100% 1.8em; }
+
+/* 「くわしく見る」 */
+.more { margin: 0; font-size: 1rem; }
+.more > summary { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 12px; margin: 0; text-align: center; font-size: 1rem; background: var(--white); border: var(--line); border-radius: var(--r-btn); box-shadow: var(--shadow); list-style: none; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::after { content: "▼"; margin-left: 8px; font-size: 0.7em; }
+.more[open] > summary::after { content: "▲"; }
+.more-body { display: grid; gap: 16px; margin-top: 16px; }
+
 .formula {
   white-space: nowrap; margin: 6px 0 0;
   font-size: clamp(3rem, 16vw, 4.6rem); font-weight: 800; line-height: 1.15; letter-spacing: 0.01em;

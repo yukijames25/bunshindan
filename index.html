@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ぶんしんだん｜あなたは何の分子？</title>
-<meta name="description" content="16問に答えると、実在する分子からあなたの「分身」を1つ選びます。友だちの分子と混ぜたら、何が起きる？">
+<meta name="description" content="16問に答えると、あなたのタイプと、実在する分子の「分身」がわかる診断。あるあるを友だちに送ろう。">
 <meta name="theme-color" content="#fffdf2">
 <link rel="canonical" href="https://yukijames25.github.io/bunshindan/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ぶんしんだん">
 <meta property="og:title" content="ぶんしんだん｜あなたは何の分子？">
-<meta property="og:description" content="16問に答えると、実在する分子からあなたの「分身」を1つ選びます。友だちの分子と混ぜたら、何が起きる？">
+<meta property="og:description" content="16問に答えると、あなたのタイプと、実在する分子の「分身」がわかる診断。あるあるを友だちに送ろう。">
 <meta property="og:url" content="https://yukijames25.github.io/bunshindan/">
 <meta property="og:image" content="https://yukijames25.github.io/bunshindan/og/site.png">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <header class="wrap hero">
 <p class="logo-sub">化学式しんだん</p>
 <h1 class="logo">ぶんしんだん</h1>
-<p class="tagline">あなたの分身は、どの分子？<br>実在する分子だけから、1つを選びます。</p>
+<p class="tagline">16問であなたのタイプと分身がわかる！<br>分身は、実在する分子から1つ選びます。</p>
 <p class="invite" id="invite" hidden></p>
 </header>
 
@@ -70,14 +70,50 @@
 </section>
 
 <section class="card res cert" id="result" hidden tabindex="-1" aria-labelledby="rhead">
-<div class="card-head"><span class="card-no">分身認定書</span><span class="card-tag" id="rno"></span></div>
+<div class="card-head"><span class="card-no">分身認定書</span></div>
 <p class="stamp" aria-hidden="true"><span>分身</span><b>認定</b></p>
-<h2 class="qn" id="rhead">あなたの分身は</h2>
-<p class="formula" id="rformula"></p>
+<div id="rtypebox">
+<h2 class="qn" id="rhead">あなたのタイプは</h2>
+<p class="tname" id="rtype"></p>
+<p class="tline" id="rline"></p>
+<h3 class="qn sub">あるある</h3>
+<ul class="aru" id="raru"></ul>
+<h3 class="qn sub">取扱説明書</h3>
+<dl class="manual">
+<div><dt>こうされるとうれしい</dt><dd id="rgood"></dd></div>
+<div><dt>これは苦手</dt><dd id="rbad"></dd></div>
+</dl>
+</div>
+<div class="twin">
+<p class="qn">分身の分子</p>
 <p class="mname" id="rname"></p>
+<p class="formula" id="rformula"></p>
+<p class="fact" id="rfact"></p>
+</div>
+</section>
+
+<section id="shareBox" hidden>
+<div class="acts">
+<a class="x" id="share" href="https://x.com/intent/post" target="_blank" rel="noopener">𝕏 結果をポスト</a>
+<button class="p" id="copy" type="button">友だちと反応させる</button>
+</div>
+<p class="note center" id="copied" aria-live="polite"></p>
+<div class="acts"><button id="retry" type="button">もう一度診断</button></div>
+</section>
+
+<section class="card res" id="react" hidden aria-labelledby="xhead">
+<h2 class="qn" id="xhead">友だちの分子と混ぜると</h2>
+<div id="xbody"></div>
+</section>
+
+<details class="more" id="more" hidden>
+<summary>くわしく見る</summary>
+<div class="more-body">
+<section class="card res" aria-labelledby="mhead">
+<h2 class="qn" id="mhead">分身の分子のくわしい情報</h2>
+<p class="card-tag" id="rno"></p>
 <figure class="struct"><img id="rstruct" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" width="360" height="240" alt=""><figcaption>原子のつながり方（PubChem の構造データをもとに描いた図）</figcaption></figure>
 <div class="elems" id="relems"></div>
-<p class="fact" id="rfact"></p>
 <p class="src">出典：<a id="rsrc" href="#" target="_blank" rel="noopener"></a></p>
 <p class="src"><a id="rpage" href="zukan/">この分子のページ（反応と出典）を見る</a></p>
 <ul class="tags" id="rtags" aria-label="あなたの回答の傾向"></ul>
@@ -95,25 +131,13 @@
 <p class="note">分子ごとの目印は、診断のためにこのサイトが割り当てたものです。分子の化学的な性質から決めたものではありません。</p>
 </section>
 
-<section class="card res" id="react" hidden aria-labelledby="xhead">
-<h2 class="qn" id="xhead">友だちの分子と混ぜると</h2>
-<div id="xbody"></div>
-</section>
-
 <section class="card" id="partners" hidden aria-labelledby="phead">
 <h2 class="qn" id="phead">あなたの分子が反応する相手</h2>
 <div id="plist"></div>
 <p class="note">このサイトに登録した、出典のある反応だけを出しています。</p>
 </section>
-
-<section id="shareBox" hidden>
-<div class="acts">
-<a class="x" id="share" href="https://x.com/intent/post" target="_blank" rel="noopener">𝕏 結果をポスト</a>
-<button class="p" id="copy" type="button">友だちと反応させる</button>
 </div>
-<p class="note center" id="copied" aria-live="polite"></p>
-<div class="acts"><button id="retry" type="button">もう一度診断</button></div>
-</section>
+</details>
 </main>
 
 <footer>

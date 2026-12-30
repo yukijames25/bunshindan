@@ -16,6 +16,14 @@ const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const load = (n) => JSON.parse(readFileSync(join(ROOT, "data", n + ".json"), "utf8"));
 const M = load("molecules"), R = load("reactions"), Q = load("questions");
 const N = Q.questions.length;
+const B = require(join(ROOT, "logic.js"));
+const TY = load("types").types;
+/** answerAll に渡した keys（1〜5）から、タイプを求める。 */
+const typeOf = (keys = "1524334251153442") => {
+  const picks = Array.from({ length: N }, (_, i) => +keys[i % keys.length] - 1);
+  return TY.find((t) => t.key === B.typeKey(Q.questions, picks, Q.axes.length));
+};
+const openMore = async (page) => { await page.click("#more > summary"); assert.equal(await page.$eval("#more", (d) => d.open), true); };
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json", ".xml": "application/xml", ".txt": "text/plain",
@@ -79,6 +87,7 @@ test("16問に答えると、出典つきの結果・構造の絵・チャート
   assert.equal((await page.textContent("#rformula")).replace(/\s/g, ""), me.formula);
   assert.equal(await page.getAttribute("#rsrc", "href"), me.src);
   assert.equal(await page.textContent("#rfact"), me.fact);
+  await openMore(page);
   assert.ok(await page.$eval("#rstruct", (img) => img.complete && img.naturalWidth > 0), "構造の絵が出ていない");
   assert.equal(await page.getAttribute("#rstruct", "alt"), `${me.ja}の構造の絵`);
   assert.equal(await page.$$eval("#wchart svg polygon.py, #wchart svg polygon.pm", (e) => e.length), 2);
@@ -86,6 +95,58 @@ test("16問に答えると、出典つきの結果・構造の絵・チャート
   assert.equal(await page.$$eval("#wnext li", (e) => e.length), 3);
   assert.match(await page.textContent("#wsum"), new RegExp(`${M.length}種の分子の中でいちばん近い`));
   assert.doesNotMatch(await page.textContent("main"), /undefined|NaN/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("結果の主役はタイプ：名前・ひとこと・あるある3つ・取扱説明書・分身の分子（化学式つき）の順に出る", async () => {
+  const { ctx, page, errors } = await phone();
+  await answerAll(page);
+  const ty = typeOf();
+  assert.equal(await page.textContent("#rtype"), ty.name);
+  assert.equal(await page.textContent("#rline"), ty.line);
+  assert.deepEqual(await page.$$eval("#raru li", (e) => e.map((x) => x.textContent)), ty.aru);
+  assert.equal(await page.textContent("#rgood"), ty.good);
+  assert.equal(await page.textContent("#rbad"), ty.bad);
+  const name = await page.textContent("#rname");
+  const mol = M.find((m) => m.ja === name);
+  assert.ok(mol);
+  assert.equal((await page.textContent("#rformula")).replace(/\s/g, ""), mol.formula);
+  const y = await page.evaluate(() => ["rtype", "rline", "raru", "rgood", "rname", "rformula", "shareBox"].map((i) => document.getElementById(i).getBoundingClientRect().top));
+  assert.deepEqual(y, [...y].sort((a, b) => a - b), "上から順に並んでいない");
+  for (const id of ["rtype", "rline", "raru", "rgood", "rbad", "rname", "rformula", "rfact"]) assert.equal(await page.isVisible("#" + id), true, id);
+  assert.match(await page.textContent("#live"), new RegExp(`あなたのタイプは、${ty.name}。分身は、${name}です。`));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("「くわしく見る」は最初は閉じていて、開くと構造の絵・出典・なぜこの分子？・反応の一覧が見える。外には軸名が出ない", async () => {
+  const { ctx, page, errors } = await phone();
+  await answerAll(page);
+  assert.equal(await page.$eval("#more", (d) => d.open), false);
+  for (const id of ["rstruct", "rsrc", "wchart", "plist", "rtags"]) assert.equal(await page.isVisible("#" + id), false, `閉じているのに ${id} が見えている`);
+  // 閉じているあいだ、結果と共有の部分に軸の名前や「まんなか」は出ない
+  const outside = (await page.textContent("#result")) + (await page.textContent("#shareBox"));
+  for (const ax of Q.axes) { assert.ok(!outside.includes(ax.pos), ax.pos); assert.ok(!outside.includes(ax.neg), ax.neg); }
+  assert.ok(!outside.includes("まんなか"));
+  assert.equal(await page.$eval("#more > summary", (s) => s.textContent.trim()), "くわしく見る");
+  // 順番：結果カード → 共有 → くわしく見る
+  const y = await page.evaluate(() => ["result", "shareBox", "more"].map((i) => document.getElementById(i).getBoundingClientRect().top));
+  assert.deepEqual(y, [...y].sort((a, b) => a - b));
+  // キーボード（Enter）で開閉できる
+  await page.focus("#more > summary");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.$eval("#more", (d) => d.open), true);
+  for (const id of ["rstruct", "rsrc", "rpage", "wchart", "wsum", "wnext", "plist", "rtags"]) assert.equal(await page.isVisible("#" + id), true, `開いたのに ${id} が見えない`);
+  assert.equal(await page.$$eval("#rtags li", (e) => e.length), Q.axes.length);
+  await page.keyboard.press("Enter");
+  assert.equal(await page.$eval("#more", (d) => d.open), false);
+  // もう一度診断すると、閉じた状態に戻る
+  await page.keyboard.press("Enter");
+  await page.click("#retry");
+  await answerAll(page, "5151515151515151");
+  assert.equal(await page.$eval("#more", (d) => d.open), false);
+  assert.equal(await page.textContent("#rtype"), typeOf("5151515151515151").name);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -112,6 +173,11 @@ test("共有リンクに入るのは分子の ID だけ。回答はどこにも�
   assert.equal(x.origin + x.pathname, "https://x.com/intent/post");
   assert.equal(x.searchParams.get("url"), url);
   assert.match(x.searchParams.get("text"), /#ぶんしんだん/);
+  const ty = typeOf();
+  assert.ok(x.searchParams.get("text").includes(`わたしは「${ty.name}」。${ty.line}`), "共有文にタイプ名とひとことがない");
+  assert.ok(x.searchParams.get("text").includes(`分身は「${name}」でした。`));
+  assert.ok(!x.searchParams.get("text").includes(ty.aru[0]), "回答の中身が共有文に入っている");
+  assert.equal(new URL(url).search, "?from=share");
   // 診断のあいだに出た通信は、ぜんぶ自分のサイトのファイルの読みこみ（GET）だけ
   const outside = requests.filter((u) => !u.startsWith(base) && !u.startsWith("data:"));
   assert.deepEqual(outside, [], "サイトの外への通信があります");
@@ -157,7 +223,7 @@ test("キーボードだけで答えられる（Tab と Enter）。答えると�
   }
   await page.waitForSelector("#result:not([hidden])");
   assert.equal(await page.evaluate(() => document.activeElement.id), "result");
-  assert.match(await page.textContent("#live"), /結果が出ました。あなたの分身は、.+です。/);
+  assert.match(await page.textContent("#live"), /結果が出ました。あなたのタイプは、.+。分身は、.+です。/);
   await ctx.close();
 });
 
@@ -197,6 +263,8 @@ test("古い共有リンク ?a=<分子ID> が動き、診断すると2人の相�
   await page.waitForSelector("#react:not([hidden])");
   assert.match(await page.textContent("#xhead"), /友だち（酸素）/);
   assert.equal(await page.$$eval("#xbody .mtile", (e) => e.length), 2);
+  assert.equal(await page.$eval("#react", (el) => el.closest("details") === null), true, "「混ぜると」が「くわしく見る」の中にある");
+  assert.equal(await page.isVisible("#react"), true);
   const text = await page.textContent("#xbody");
   assert.ok(/反応します/.test(text) || /記録された反応はありません/.test(text));
   assert.match(text, /化学的な相性ではありません|同じ/);
@@ -233,6 +301,8 @@ test("スマホ幅（320・360・412px）とタブレット幅で、横にはみ
     assert.ok(await overflow(page) <= 0, `${width}px 質問`);
     await answerAll(page);
     assert.ok(await overflow(page) <= 0, `${width}px 結果`);
+    await openMore(page);
+    assert.ok(await overflow(page) <= 0, `${width}px 結果（くわしく見る）`);
     for (const p of ["zukan/", `m/${long.id}/`, `?a=${long.id}&b=${long.id}`]) {
       await page.goto(base + p);
       await page.waitForLoadState("networkidle");
@@ -247,6 +317,10 @@ test("押すところは、指で押せる大きさ（44px 以上）", async () 
   await page.waitForSelector(".lv");
   const small = await page.$$eval(".lv", (bs) => bs.map((b) => b.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length);
   assert.equal(small, 0);
+  await answerAll(page);
+  const box = await page.$eval("#more > summary", (s) => { const r = s.getBoundingClientRect(); return { w: r.width, h: r.height }; });
+  assert.ok(box.w >= 44 && box.h >= 44, `「くわしく見る」が小さい: ${box.w}×${box.h}`);
+  assert.ok(await overflow(page) <= 0);
   await ctx.close();
 });
 
@@ -303,7 +377,9 @@ test("オフラインでも、診断・図鑑・分子ページが動く（PWA�
   await ctx.setOffline(true);
   await page.reload();
   await answerAll(page);
+  await openMore(page);
   assert.ok(await page.$eval("#rstruct", (img) => img.complete && img.naturalWidth > 0), "オフラインで構造の絵が出ない");
+  assert.ok(await page.$eval("#rtype", (e) => e.textContent.length > 0), "オフラインでタイプが出ない");
   await page.goto(base + "zukan/");
   assert.equal(await page.$$eval("#grid li a", (e) => e.length), M.length);
   await page.goto(base + "m/caffeine/?from=share");
@@ -321,6 +397,8 @@ test("読み上げ・色のコントラスト（axe の重大な指摘がない�
     await axe(page, `${colorScheme} 質問`);
     await answerAll(page);
     await axe(page, `${colorScheme} 結果`);
+    await openMore(page);
+    await axe(page, `${colorScheme} 結果（くわしく見る）`);
     for (const p of ["zukan/", "m/caffeine/", "m/he/", "?a=h2&b=o2"]) {
       await page.goto(base + p);
       await page.waitForLoadState("networkidle");

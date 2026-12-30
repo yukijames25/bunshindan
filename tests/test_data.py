@@ -172,5 +172,69 @@ class SourceTest(unittest.TestCase):
             urllib.parse.unquote(s, errors="strict")
 
 
+# Issue #11 で確定した16タイプの名前とひとこと（一字も変えない）。
+TYPE_FIXED = {
+    "++++": ("世話焼き幹事", "頼まれてないのに、もう全員の予定を聞いている人。"),
+    "+++-": ("こっそり気配り屋", "いいことをしたのを隠すけど、ちょっとだけ気づいてほしい人。"),
+    "++-+": ("サクサク司会者", "遊びの集まりでも、気づけば会議を始めている人。"),
+    "++--": ("手伝い不要の職人", "「手伝おうか？」と言われたころには、もう終わっている人。"),
+    "+-++": ("ノリで盛り上げ係", "とりあえず全員集めて、何をするかは集まってから考える人。"),
+    "+-+-": ("ふらっと差し入れ屋", "気が向くと現れて、おみやげだけ置いて帰る人。"),
+    "+--+": ("ズバッと突撃隊長", "考えるのは、やってからでいいと思っている人。"),
+    "+---": ("思いつきソロ旅人", "行きたいと思った瞬間に、もういない人。"),
+    "-+++": ("のんびり保護者", "いちばん遅く来て、いちばんみんなの心配をしている人。"),
+    "-++-": ("おうちの備蓄係", "家から出ないのに、家のことは全部わかっている人。"),
+    "-+-+": ("ゆるっと現実主義者", "みんなの夢の話に、笑顔で値段を聞く人。"),
+    "-+--": ("静かな効率マニア", "5分を節約するために、30分調べる人。"),
+    "--++": ("ふわふわ和ませ屋", "いるだけで場がゆるむのに、本人だけ気づいていない人。"),
+    "--+-": ("夢見がちな聞き上手", "うんうんと聞きながら、途中から少しだけ別の世界にいる人。"),
+    "---+": ("自由なツッコミ役", "予定は守らないのに、ツッコミは外さない人。"),
+    "----": ("マイワールド住人", "予定がなくなった瞬間が、いちばんうれしい人。"),
+}
+
+
+class TypesTest(unittest.TestCase):
+    TYPES = load("types.json")["types"]
+
+    def test_all_sixteen_keys(self):
+        import itertools
+        n = len(load("questions.json")["axes"])
+        want = {"".join(c) for c in itertools.product("+-", repeat=n)}
+        keys = [t["key"] for t in self.TYPES]
+        self.assertEqual(len(keys), 16)
+        self.assertEqual(len(set(keys)), 16)
+        self.assertEqual(set(keys), want)
+
+    def test_fields(self):
+        for t in self.TYPES:
+            self.assertEqual(set(t), {"key", "name", "line", "aru", "good", "bad"}, t["key"])
+            self.assertEqual(len(t["aru"]), 3, t["key"])
+            for s in [t["name"], t["line"], t["good"], t["bad"], *t["aru"]]:
+                self.assertTrue(isinstance(s, str) and s.strip(), t["key"])
+            self.assertEqual(len(set(t["aru"])), 3, t["key"])
+
+    def test_names_unique(self):
+        names = [t["name"] for t in self.TYPES]
+        self.assertEqual(len(set(names)), len(names))
+
+    def test_axis_order_matches_questions(self):
+        # キーの i 文字目は questions.json の axes[i] の向き（+ は pos 側）。先頭の軸が行動派、2番目が実用派…
+        axes = load("questions.json")["axes"]
+        self.assertEqual([a["pos"] for a in axes], ["行動派", "実用派", "やさしさ担当", "みんなと派"])
+
+    def test_fixed_text(self):
+        got = {t["key"]: (t["name"], t["line"]) for t in self.TYPES}
+        self.assertEqual(got, TYPE_FIXED)
+
+    def test_share_text_fits_x(self):
+        # X は全角を2文字、URL を23文字で数えて280まで。ひとことを省いた形（app.js の下限）は必ず収まる
+        def w(s):
+            return sum(2 if ord(c) > 0x10FF else 1 for c in s)
+        for t in self.TYPES:
+            for m in MOLECULES:
+                short = f"ぶんしんだんの結果、わたしは「{t['name']}」。分身は「{m['ja']}」でした。\nわたしと混ぜたら何が起きる？\n#ぶんしんだん"
+                self.assertLessEqual(w(short) + 23, 280, (t["key"], m["id"]))
+
+
 if __name__ == "__main__":
     unittest.main()

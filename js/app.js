@@ -5,7 +5,7 @@
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
   var B = window.Bunshin, C = window.BunshinCompat;
-  var Q = [], AX = [], SC = 1, M = [], R = [], E = {}, cur = 0, pick = [];
+  var Q = [], AX = [], SC = 1, M = [], R = [], E = {}, TY = {}, cur = 0, pick = [];
   var params = new URLSearchParams(location.search);
   var partner = (params.get("a") || "").trim().toLowerCase() || null;   // 友だちの分子（共有リンクから）
   var pairB = (params.get("b") || "").trim().toLowerCase() || null;     // 2つの分子を並べて見るリンク（?a=&b=）
@@ -138,12 +138,29 @@
   function fitFormula() {
     var f = $("rformula"); f.style.fontSize = "";
     var px = parseFloat(getComputedStyle(f).fontSize);
-    while (f.scrollWidth > f.clientWidth && px > 18) { px -= 2; f.style.fontSize = px + "px"; }
+    while (f.scrollWidth > f.clientWidth && px > 14) { px -= 2; f.style.fontSize = px + "px"; }
   }
   function pos(v) { return ((1 - v) / 2 * 100).toFixed(1) + "%"; }
 
+  // X の文字数は、日本語など（全角）が2、URL が23で数えて 280 まで
+  function xLength(s) {
+    var n = 23;
+    for (var i = 0; i < s.length; i++) n += s.charCodeAt(i) > 0x10ff ? 2 : 1;
+    return n;
+  }
+
   function show(ranked, t) {
     var top = ranked[0], me = top.m;
+    var ty = TY[B.typeKey(Q, pick, AX.length)] || null;
+    $("more").open = false;
+    $("rtypebox").hidden = !ty;
+    if (ty) {
+      $("rtype").textContent = ty.name;
+      $("rline").textContent = ty.line;
+      $("raru").innerHTML = ty.aru.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
+      $("rgood").textContent = ty.good;
+      $("rbad").textContent = ty.bad;
+    }
     $("rformula").innerHTML = fml(me.formula);
     $("rname").textContent = me.ja;
     $("rno").textContent = "PubChem No." + me.cid;
@@ -160,7 +177,7 @@
     $("rtags").innerHTML = t.map(function (v, i) {
       return "<li>" + (Math.abs(v) < 0.1 ? esc(AX[i].pos) + "と" + esc(AX[i].neg) + "のまんなか" : esc(v > 0 ? AX[i].pos : AX[i].neg)) + "</li>";
     }).join("");
-    $("result").hidden = false;
+    $("result").hidden = false; $("more").hidden = false;
     $("result").classList.remove("pop"); void $("result").offsetWidth; $("result").classList.add("pop");
     fitFormula();
     showWhy(ranked, t); showReaction(me); showPartners(me);
@@ -168,11 +185,16 @@
     // 共有するのは分子ページ（SNS に分子の絵つきのカードが出る）。入るのは分子の ID だけ。
     var base = location.href.split(/[?#]/)[0];
     var url = new URL(pageUrl(me.id) + "?from=share", base).href;
-    var txt = "ぶんしんだんの結果、わたしの分身は「" + me.ja + "」(" + me.formula + ")でした。\nわたしと混ぜたら何が起きる？\n#ぶんしんだん";
-    $("share").href = "https://x.com/intent/post?text=" + encodeURIComponent(txt) + "&url=" + encodeURIComponent(url);
-    $("copy").dataset.url = url;
+    var tail = "わたしと混ぜたら何が起きる？", tag = "\n#ぶんしんだん";
+    var head = ty ? "ぶんしんだんの結果、わたしは「" + ty.name + "」。" : "ぶんしんだんの結果、";
+    var mine = ty ? "分身は「" + me.ja + "」でした。" : "わたしの分身は「" + me.ja + "」(" + me.formula + ")でした。";
+    var plain = head + (ty ? ty.line : "") + mine;
+    // X に入りきらないときは、ひとことを省く
+    if (ty && xLength(plain + "\n" + tail + tag) > 280) plain = head + mine;
+    $("share").href = "https://x.com/intent/post?text=" + encodeURIComponent(plain + "\n" + tail + tag) + "&url=" + encodeURIComponent(url);
+    $("copy").dataset.url = url; $("copy").dataset.text = plain + tail;
     $("shareBox").hidden = false; $("copied").textContent = "";
-    $("live").textContent = "結果が出ました。あなたの分身は、" + me.ja + "です。";
+    $("live").textContent = ty ? "結果が出ました。あなたのタイプは、" + ty.name + "。分身は、" + me.ja + "です。" : "結果が出ました。あなたの分身は、" + me.ja + "です。";
     $("result").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
     $("result").focus({ preventScroll: true });
   }
@@ -286,7 +308,8 @@
   /* ---------- 画面の切りかえ ---------- */
   function showQuiz() {
     clearInterval(revealTimer); revealTimer = null;
-    ["reveal", "result", "why", "react", "partners", "shareBox"].forEach(function (i) { $(i).hidden = true; });
+    ["reveal", "result", "why", "react", "partners", "shareBox", "more"].forEach(function (i) { $(i).hidden = true; });
+    $("more").open = false;
     $("quiz").hidden = false;
   }
   // ブラウザの「戻る」でも1問前に戻れるよう、答えるたびに履歴を1つ積む
@@ -303,17 +326,18 @@
   $("copy").onclick = function () {
     var u = $("copy").dataset.url;
     function fallback() { $("copied").textContent = "このリンクを友だちに送ってください：" + u; }
-    if (navigator.share) navigator.share({ title: "ぶんしんだん", text: "わたしと混ぜたら何が起きる？", url: u }).catch(function () {});
+    if (navigator.share) navigator.share({ title: "ぶんしんだん", text: $("copy").dataset.text || "わたしと混ぜたら何が起きる？", url: u }).catch(function () {});
     else if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { $("copied").textContent = "リンクをコピーしました。友だちに送ると、2人の分子の反応が見られます。"; }, fallback);
     else fallback();
   };
 
   /* ---------- 読みこみ ---------- */
-  Promise.all(["molecules", "reactions", "elements", "questions"].map(function (n) {
+  Promise.all(["molecules", "reactions", "elements", "questions", "types"].map(function (n) {
     return fetch("data/" + n + ".json").then(function (r) { if (!r.ok) throw new Error(n); return r.json(); });
   })).then(function (d) {
     M = d[0]; R = d[1]; d[2].forEach(function (e) { E[e.symbol] = e; });
     Q = d[3].questions; AX = d[3].axes; SC = d[3].scale;
+    d[4].types.forEach(function (x) { TY[x.key] = x; });
     var p = partner && byId(partner), b = pairB && byId(pairB);
     if (p && b) {
       // 2つの分子を並べて見るリンク：診断しなくても、2つの反応が見られる
