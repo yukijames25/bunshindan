@@ -5,7 +5,9 @@
   "scripts": {
     "test": "node --test tests/unit/*.test.mjs",
     "e2e": "node --test --test-concurrency=1 tests/e2e/*.test.mjs",
-    "images": "node scripts/make-images.mjs"
+    "images": "node scripts/make-images.mjs",
+    "verify-fast": "python3 scripts/make_font.py && python3 scripts/build.py && python3 -m unittest discover -s tests -p 'test_[bd]*.py' && npm test",
+    "verify": "npm run verify-fast && python3 -m unittest discover -s tests -p test_logic.py && npm run e2e"
   },
   "devDependencies": {
     "axe-core": "^4.10.0"
