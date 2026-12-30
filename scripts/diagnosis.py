@@ -25,6 +25,19 @@ def tally(questions, picks, n_axes):
     return s, counts(questions, n_axes)
 
 
+def type_key(questions, picks, n_axes):
+    """logic.js の typeKey と同じ。合計が正なら +、負なら -。0なら、最初に「どちらとも」以外を選んだ質問の向き。全部「どちらとも」なら +。"""
+    sums, _ = tally(questions, picks, n_axes)
+    key = ""
+    for i, s in enumerate(sums):
+        for q, p in zip(questions, picks):
+            if s != 0:
+                break
+            s = WEIGHTS[p] * q["a"][0][1][i]
+        key += "-" if s < 0 else "+"
+    return key
+
+
 def pick_hash(picks):
     h = 0
     for p in picks:

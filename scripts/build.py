@@ -250,7 +250,7 @@ def outputs():
 # オフラインで使うために保存する、手で書いたファイル（作るページと構造の絵は service_worker() が足す）
 STATIC_ASSETS = [
     "index.html", "css/style.css", "logic.js", "js/app.js", "js/compat.js", "js/zukan.js",
-    "data/molecules.json", "data/reactions.json", "data/elements.json", "data/questions.json",
+    "data/molecules.json", "data/reactions.json", "data/elements.json", "data/questions.json", "data/types.json",
     "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png",
     "fonts/mplus-rounded-500.woff2", "fonts/mplus-rounded-800.woff2", "fonts/mplus-rounded-900.woff2",
     "img/hakase/hakase-smile.webp", "img/hakase/hakase-hmm.webp", "img/hakase/hakase-laugh.webp", "img/hakase/flask.webp",

@@ -62,7 +62,23 @@
     }).sort(function (a, b) { return a.d - b.d || a.k - b.k; });
   }
 
-  var api = { WEIGHTS: WEIGHTS, W: W, tally: tally, tendency: tendency, rank: rank, similarity: similarity, pickHash: pickHash, tieKey: tieKey };
+  // 16タイプのキー（"++--" のように、軸の順に + / - を並べる）。軸の合計が正なら +、負なら -。
+  // 合計が0のときは、その軸を動かす質問のうち、最初に「どちらとも」以外を選んだ質問の向きに従う。
+  // 全部「どちらとも」なら +。順位の計算（rank）には関係しない。
+  function typeKey(questions, picks, nAxes) {
+    var t = tally(questions, picks, nAxes), key = "";
+    for (var i = 0; i < nAxes; i++) {
+      var s = t.sum[i];
+      for (var qi = 0; s === 0 && qi < questions.length; qi++) {
+        var x = questions[qi].a[0][1][i];
+        if (x) s = WEIGHTS[picks[qi]] * x;
+      }
+      key += s < 0 ? "-" : "+";
+    }
+    return key;
+  }
+
+  var api = { typeKey: typeKey, WEIGHTS: WEIGHTS, W: W, tally: tally, tendency: tendency, rank: rank, similarity: similarity, pickHash: pickHash, tieKey: tieKey };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Bunshin = api;
 })(this);
