@@ -115,15 +115,16 @@ main.wrap > [hidden] { display: none; }
 .panel .note { margin-top: 8px; }
 .machine > .note { color: var(--white); text-shadow: 1px 1px 0 var(--ink); margin: 0; }
 
-/* 左右の答え */
+/* 左右の答え。文の長さが変わっても、下の丸が動かない高さにしておく（続けて押せるように） */
 .poles { display: flex; gap: 8px; align-items: stretch; }
 .pole {
   flex: 1; margin: 0; padding: 8px 10px; border-radius: 12px;
-  font-size: 0.95rem; font-weight: 800; line-height: 1.5;
+  font-size: 0.95rem; font-weight: 800; line-height: 1.5; min-height: 6em;
+  word-break: auto-phrase; text-wrap: balance; display: flex; align-items: center;
   border: var(--line); background: var(--white); box-shadow: 2px 2px 0 var(--ink);
 }
 .pole.l { background: #d9f4f0; }
-.pole.r { background: #ffe1e1; text-align: right; }
+.pole.r { background: #ffe1e1; text-align: right; justify-content: flex-end; }
 
 /* 5段階のボタン：左右の端ほど大きい丸 */
 .scale { display: flex; justify-content: space-between; align-items: flex-start; gap: 0; margin: 14px 0 0; }
@@ -139,9 +140,15 @@ main.wrap > [hidden] { display: none; }
 .lv2 i { width: 32px; height: 32px; margin-top: 10px; }
 .lv0 i, .lv1 i { background: #d9f4f0; }
 .lv3 i, .lv4 i { background: #ffe1e1; }
-.lv0:hover i, .lv1:hover i, .lv0:focus-visible i, .lv1:focus-visible i { background: var(--lab); }
-.lv3:hover i, .lv4:hover i, .lv3:focus-visible i, .lv4:focus-visible i { background: var(--tomato); }
-.lv2:hover i, .lv2:focus-visible i { background: var(--signal); }
+/* 前の質問で押した場所が、次の質問で「もう選んである」ように見えないよう、塗りつぶすのは押している間だけにする */
+.lv0:active i, .lv1:active i, .lv0:focus-visible i, .lv1:focus-visible i { background: var(--lab); }
+.lv3:active i, .lv4:active i, .lv3:focus-visible i, .lv4:focus-visible i { background: var(--tomato); }
+.lv2:active i, .lv2:focus-visible i { background: var(--signal); }
+.kbd { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .kbd { display: inline; }
+  .lv:hover i { transform: scale(1.06); }
+}
 .lv:focus-visible { outline: none; }
 .lv:focus-visible i { outline: 4px solid var(--tomato); outline-offset: 3px; }
 .lv:active i { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
