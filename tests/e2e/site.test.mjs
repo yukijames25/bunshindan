@@ -270,7 +270,7 @@ test("古い共有リンク ?a=<分子ID> が動き、診断すると2人の相�
   assert.equal(await page.isVisible("#react"), true);
   const text = await page.textContent("#xbody");
   assert.ok(/反応します/.test(text) || /記録された反応はありません/.test(text));
-  assert.match(text, /化学的な相性ではありません|同じ/);
+  assert.match(text, /ふくまれる元素|同じ/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -352,7 +352,10 @@ test("JS なしでも、分子ページと図鑑が読める（検索エンジ�
   const page = await ctx.newPage();
   const m = M.find((x) => R.some((r) => r.pair.includes(x.id)));
   await page.goto(`${base}m/${m.id}/`);
-  assert.match(await page.title(), new RegExp(`^${m.ja}`));
+  // 分身になる分子は、見出しがタイプと呼び名になり、分子の名前は説明文に入る。ほかの分子は名前で始まる
+  const ty = TY.find((t) => t.mol === m.id);
+  assert.match(await page.title(), new RegExp(ty ? `^${ty.name}の分身は「${ty.nick}」` : `^${m.ja}`));
+  assert.ok((await page.getAttribute('meta[name="description"]', "content")).includes(m.ja));
   assert.match(await page.textContent("h1"), new RegExp(m.ja));
   assert.equal(await page.textContent("article .fact"), m.fact);
   assert.ok((await page.$$eval(".rxs .rx", (e) => e.length)) >= 1);
