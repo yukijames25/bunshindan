@@ -21,9 +21,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import respondents  # noqa: E402
 import stability  # noqa: E402
 from assign_axes import assign, weighted_points  # noqa: E402
-from diagnosis import W, WEIGHTS, counts, load, nearest, rank, tally, type_key  # noqa: E402
+from diagnosis import W, WEIGHTS, candidates, counts, load, nearest, rank, tally, type_key  # noqa: E402
 
-MOLECULES = load("molecules.json")
+ALL_MOLECULES = load("molecules.json")
+MOLECULES = candidates(ALL_MOLECULES)   # 診断の結果に出る分子だけ
 QDATA = load("questions.json")
 QUESTIONS = QDATA["questions"]
 N_AXES = len(QDATA["axes"])
@@ -159,6 +160,16 @@ class ReachTest(unittest.TestCase):
         self.assertEqual([m["axes"] for m in MOLECULES], want, "python scripts/assign_axes.py を動かしてください")
 
 
+class NoResultTest(unittest.TestCase):
+    """人に重ねると悪口に見える分子は、結果にも「ほかの分身候補」にも出ない。"""
+
+    def test_hidden_molecules_never_appear(self):
+        hidden = {m["id"] for m in ALL_MOLECULES if m.get("noResult")}
+        self.assertTrue({"h2s", "co", "nitroglycerin", "luminol"} <= hidden)
+        for p in sample_picks(300):
+            self.assertFalse(hidden & set(rank(candidates(ALL_MOLECULES), QUESTIONS, p, N_AXES, K)))
+
+
 class RankTest(unittest.TestCase):
     def test_extreme_answers(self):
         # 全部まんなかなら傾向は全部0、全部「左にとても近い」なら左の答えの向きの合計
@@ -277,7 +288,7 @@ const B=require(process.argv[1]);
 const M=require(process.argv[2]), Q=require(process.argv[3]);
 const P=JSON.parse(require("fs").readFileSync(0,"utf8")), out=[];
 for(const picks of P){
-  const r=B.rank(M,Q.questions,picks,Q.axes.length,Q.scale);
+  const r=B.rank(B.candidates(M),Q.questions,picks,Q.axes.length,Q.scale);
   const t=B.tendency(B.tally(Q.questions,picks,Q.axes.length));
   out.push(r[0].m.id+","+r[1].m.id+","+r[2].m.id+","+r[0].sim+","+t.join("/"));
 }

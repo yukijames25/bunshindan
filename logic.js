@@ -78,7 +78,10 @@
     return key;
   }
 
-  var api = { typeKey: typeKey, WEIGHTS: WEIGHTS, W: W, tally: tally, tendency: tendency, rank: rank, similarity: similarity, pickHash: pickHash, tieKey: tieKey };
+  // 診断の結果に出す分子。人に重ねると悪口に見える分子（noResult）は、図鑑や反応には残し、結果にだけ出さない。
+  function candidates(molecules) { return molecules.filter(function (m) { return !m.noResult; }); }
+
+  var api = { typeKey: typeKey, candidates: candidates, WEIGHTS: WEIGHTS, W: W, tally: tally, tendency: tendency, rank: rank, similarity: similarity, pickHash: pickHash, tieKey: tieKey };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Bunshin = api;
 })(this);

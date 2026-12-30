@@ -25,7 +25,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import respondents  # noqa: E402
 from assign_axes import assign  # noqa: E402
-from diagnosis import counts, load, nearest  # noqa: E402
+from diagnosis import candidates, counts, load, nearest  # noqa: E402
 
 N = 100_000
 SEED = 20261211
@@ -84,7 +84,7 @@ def measure(questions, axes, levels, beta=respondents.BETA, rho=0.0, n=N, seed=S
 def report():
     qd = load("questions.json")
     qs, n_axes, K = qd["questions"], len(qd["axes"]), qd["scale"]
-    mols = load("molecules.json")
+    mols = candidates(load("molecules.json"))
     now = np.array([m["axes"] for m in mols]) / K
     v2d = json.loads((ROOT / "design" / "v2_axes.json").read_text(encoding="utf-8"))
     v2 = np.array(v2d["axes"]) / v2d["scale"]   # v2 の目印は 0.1 刻み（scale 10）で保存してある

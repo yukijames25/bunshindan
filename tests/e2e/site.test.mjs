@@ -93,7 +93,7 @@ test("16問に答えると、出典つきの結果・構造の絵・チャート
   assert.equal(await page.$$eval("#wchart svg polygon.py, #wchart svg polygon.pm", (e) => e.length), 2);
   assert.equal(await page.$$eval("#waxes .ax", (e) => e.length), Q.axes.length);
   assert.equal(await page.$$eval("#wnext li", (e) => e.length), 3);
-  assert.match(await page.textContent("#wsum"), new RegExp(`${M.length}種の分子の中でいちばん近い`));
+  assert.match(await page.textContent("#wsum"), new RegExp(`${M.filter((m) => !m.noResult).length}種の分子の中でいちばん近い`));
   assert.doesNotMatch(await page.textContent("main"), /undefined|NaN/);
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -441,4 +441,18 @@ test("16タイプのどの名前も、幅320pxで1行に収まり、スタンプ
   }, names);
   assert.deepEqual(bad, []);
   await ctx.close();
+});
+
+test("結果に出さない分子（noResult）でも、友だちのリンクと2人のリンクは今までどおり動く", async () => {
+  const hidden = M.find((m) => m.id === "h2s");
+  assert.ok(hidden.noResult);
+  const a = await phone("?a=h2s");
+  await a.page.waitForSelector(".lv");
+  assert.match(await a.page.textContent("#invite"), new RegExp(hidden.ja));
+  await a.ctx.close();
+  const b = await phone("?a=h2s&b=o2");
+  await b.page.waitForSelector("#pairview:not([hidden])");
+  assert.match(await b.page.textContent("#pvhead"), new RegExp(hidden.ja));
+  assert.deepEqual([...a.errors, ...b.errors], []);
+  await b.ctx.close();
 });

@@ -110,6 +110,15 @@ class MoleculeTest(unittest.TestCase):
             self.assertEqual(bool(m.get("noble")), is_noble, m["id"])
 
 
+class NoResultTest(unittest.TestCase):
+    def test_reason_is_written_and_molecule_is_kept(self):
+        hidden = [m for m in MOLECULES if "noResult" in m]
+        self.assertTrue(hidden)
+        for m in hidden:
+            self.assertTrue(m["noResult"].strip(), m["id"])
+            self.assertTrue((ROOT / "m" / m["id"] / "index.html").exists(), m["id"])   # 分子ページは残す
+
+
 class ReactionTest(unittest.TestCase):
     def test_unique_ids(self):
         self.assertEqual(len({r["id"] for r in REACTIONS}), len(REACTIONS))

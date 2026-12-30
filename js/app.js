@@ -5,7 +5,7 @@
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
   var B = window.Bunshin, C = window.BunshinCompat;
-  var Q = [], AX = [], SC = 1, M = [], R = [], E = {}, TY = {}, cur = 0, pick = [];
+  var Q = [], AX = [], SC = 1, M = [], R = [], E = {}, TY = {}, D = [], cur = 0, pick = [];
   var params = new URLSearchParams(location.search);
   var partner = (params.get("a") || "").trim().toLowerCase() || null;   // 友だちの分子（共有リンクから）
   var pairB = (params.get("b") || "").trim().toLowerCase() || null;     // 2つの分子を並べて見るリンク（?a=&b=）
@@ -81,7 +81,7 @@
 
   /* ---------- 結果が出るまでの演出 ---------- */
   function finish(animate) {
-    var ranked = B.rank(M, Q, pick, AX.length, SC);
+    var ranked = B.rank(D, Q, pick, AX.length, SC);
     var t = B.tendency(B.tally(Q, pick, AX.length));
     save();
     $("quiz").hidden = true; $("back").hidden = true; $("hint").hidden = true;
@@ -119,7 +119,7 @@
       }
       if (ms > 1000) {
         box.classList.add("boil");
-        $("vstep").textContent = M.length + "種の分子の目印と、近さをくらべています…";
+        $("vstep").textContent = D.length + "種の分子の目印と、近さをくらべています…";
         // 候補が、近い順に下から上がってくる（最後は1位の手前まで）
         var from = Math.min(ranked.length - 1, 12), k = Math.max(1, from - n); n++;
         $("vformula").innerHTML = fml(ranked[k].m.formula);
@@ -224,7 +224,7 @@
   // 「なぜこの分子？」：回答の傾向と分子の目印の比べ方、軸にかかわる回答、2位・3位
   function showWhy(ranked, t) {
     var top = ranked[0], me = top.m;
-    var sum = "あなたの回答の傾向と、" + me.ja + "に付けた目印の一致度は " + top.sim + "% で、" + M.length + "種の分子の中でいちばん近い分子でした。";
+    var sum = "あなたの回答の傾向と、" + me.ja + "に付けた目印の一致度は " + top.sim + "% で、" + D.length + "種の分子の中でいちばん近い分子でした。";
     var ties = ranked.filter(function (r) { return r.d === top.d; }).length;
     if (ties > 1) sum += (ties === 2 ? "2位の" + ranked[1].m.ja + "と" : "ほかに" + (ties - 1) + "種の分子と") + "まったく同じ近さだったので、回答の並びで決めています（同じ答え方なら、いつも同じ結果になります）。";
     else if (ranked[1].sim >= top.sim - 3) sum += "2位の" + ranked[1].m.ja + "とも近く、答えが少し変わると入れかわるかもしれません。下の「ほかの分身候補」も見てみてください。";
@@ -335,7 +335,7 @@
   Promise.all(["molecules", "reactions", "elements", "questions", "types"].map(function (n) {
     return fetch("data/" + n + ".json").then(function (r) { if (!r.ok) throw new Error(n); return r.json(); });
   })).then(function (d) {
-    M = d[0]; R = d[1]; d[2].forEach(function (e) { E[e.symbol] = e; });
+    M = d[0]; D = B.candidates(M); R = d[1]; d[2].forEach(function (e) { E[e.symbol] = e; });
     Q = d[3].questions; AX = d[3].axes; SC = d[3].scale;
     d[4].types.forEach(function (x) { TY[x.key] = x; });
     var p = partner && byId(partner), b = pairB && byId(pairB);
