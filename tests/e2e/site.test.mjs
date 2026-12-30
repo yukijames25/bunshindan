@@ -285,6 +285,43 @@ test("知らない分子 ID のリンクでも、ふつうに診断できる", a
   await ctx.close();
 });
 
+test("友だちのリンクから診断すると、タイプの相性が必ず出る。化学の話は閉じた中にある", async () => {
+  const T = JSON.parse(await readFile(join(ROOT, "data/types.json"), "utf8"));
+  for (const friend of [TY[0], TY[15]]) {
+    const { ctx, page, errors } = await phone(`?a=${friend.mol}`);
+    await answerAll(page);
+    await page.waitForSelector("#react:not([hidden])");
+    const me = typeOf();
+    const diff = [...me.key].map((c, i) => (c === friend.key[i] ? "=" : "x")).join("");
+    const rel = T.relations.find((r) => r.diff === diff);
+    assert.equal(await page.textContent("#xbody .rel"), rel.name);
+    const text = await page.textContent("#xbody");
+    for (const s of [me.name, friend.name, rel.aru, rel.tip]) assert.ok(text.includes(s), s);
+    assert.equal(await page.isVisible("#xbody .chem .mix"), false);
+    const post = new URL(await page.getAttribute("#xbody .acts a", "href")).searchParams;
+    assert.ok(post.get("text").includes(rel.name));
+    assert.equal(new URL(post.get("url")).search, `?a=${friend.mol}&b=${me.mol}`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
+test("レアは本物の反応がある組だけ。食塩と水はレアにしない", async () => {
+  for (const [a, b, rare] of [["h2o", "acetylene", 1], ["menthol", "menthol", 1], ["nacl", "h2o", 0], ["he", "ar", 0]]) {
+    const { ctx, page } = await phone(`?a=${a}&b=${b}`);
+    await page.waitForSelector("#pairview:not([hidden])");
+    assert.equal(await page.$$eval("#pvbody .rel", (e) => e.length), 1);
+    assert.equal(await page.$$eval("#pvbody .rare", (e) => e.length), rare, `${a} ${b}`);
+    if (rare) {
+      await page.click("#pvbody .chem summary");
+      assert.match(await page.textContent("#pvbody .chem"), /反応します/);
+      await axe(page, "レアの相性");
+    }
+    assert.ok((await overflow(page)) <= 0);
+    await ctx.close();
+  }
+});
+
 test("?a=&b= で、2つの分子の相性だけを見られる（登録された反応と出典が出る）", async () => {
   const r = R.find((x) => x.pair[0] !== x.pair[1]);
   const { ctx, page, errors } = await phone(`?a=${r.pair[0]}&b=${r.pair[1]}`);
