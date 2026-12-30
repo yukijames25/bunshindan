@@ -1,6 +1,5 @@
-"""logic.js と同じ計算の Python 版（テストと、目印の配置・安定性の測定で使う）。"""
+"""logic.js と同じ計算の Python 版（テストで使う）。"""
 import json
-import math
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -36,49 +35,3 @@ def type_key(questions, picks, n_axes):
             s = WEIGHTS[p] * q["a"][0][1][i]
         key += "-" if s < 0 else "+"
     return key
-
-
-def candidates(molecules):
-    """診断の結果に出す分子（logic.js の candidates と同じ）。noResult の分子は結果にだけ出さない。"""
-    return [m for m in molecules if not m.get("noResult")]
-
-
-def pick_hash(picks):
-    h = 0
-    for p in picks:
-        h = (h * 5 + p) & 0xFFFFFFFF   # logic.js と同じく 32 ビットに収める
-    return h
-
-
-def rank(molecules, questions, picks, n_axes, K):
-    """近い順に並べた分子 ID のリスト（logic.js の rank と同じ順）。"""
-    s, c = tally(questions, picks, n_axes)
-    L = 1
-    for n in c:
-        n = n or 1
-        L = L // math.gcd(L, n) * n
-    h = pick_hash(picks)
-    rows = []
-    for i, m in enumerate(molecules):
-        d = 0
-        for a, (si, ci) in enumerate(zip(s, c)):
-            ci = ci or 1
-            x = m["axes"][a] * L * W - si * (L // ci) * K
-            d += x * x
-        rows.append((d, ((h ^ (i + 1)) * 2654435761) & 0xFFFFFFFF, m["id"]))
-    rows.sort()
-    return [r[2] for r in rows]
-
-
-def nearest(points, axes):
-    """numpy 版：points（人数×軸、傾向 -1〜1）それぞれについて、近い順の分子の番号（人数×分子数）と距離。
-
-    たくさんの人をまとめて計算するためのもの。まったく同じ距離のときは番号の小さい分子を先にする
-    （画面では回答の並びで決めるが、割合を見積もる用途では差が出ない）。
-    """
-    import numpy as np
-
-    pts = np.asarray(points, dtype=np.float64)
-    ax = np.asarray(axes, dtype=np.float64)
-    d = (pts * pts).sum(1)[:, None] - 2 * pts @ ax.T + (ax * ax).sum(1)[None, :]
-    return np.argsort(d, axis=1, kind="stable"), d

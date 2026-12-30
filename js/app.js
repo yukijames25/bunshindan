@@ -5,7 +5,7 @@
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
   var B = window.Bunshin, C = window.BunshinCompat;
-  var Q = [], AX = [], SC = 1, M = [], R = [], E = {}, TY = {}, D = [], cur = 0, pick = [];
+  var Q = [], AX = [], M = [], R = [], E = {}, TY = {}, cur = 0, pick = [];
   var params = new URLSearchParams(location.search);
   var partner = (params.get("a") || "").trim().toLowerCase() || null;   // 友だちの分子（共有リンクから）
   var pairB = (params.get("b") || "").trim().toLowerCase() || null;     // 2つの分子を並べて見るリンク（?a=&b=）
@@ -16,6 +16,8 @@
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function fml(f) { return esc(f).replace(/(\d+)/g, "<sub>$1</sub>"); }
+  // 分身の分子から、そのタイプを引く（16種の分子だけ。古いリンクのほかの分子では null）
+  function typeOf(id) { for (var k in TY) if (TY[k].mol === id) return TY[k]; return null; }
   function byId(id) { for (var i = 0; i < M.length; i++) if (M[i].id === id) return M[i]; return null; }
   function side(s) { return s.map(function (x) { return (x[0] > 1 ? x[0] : "") + fml(x[1]); }).join(" + "); }
   function decode(u) { try { return decodeURIComponent(u); } catch (e) { return u; } }
@@ -82,21 +84,21 @@
 
   /* ---------- 結果が出るまでの演出 ---------- */
   function finish(animate) {
-    var ranked = B.rank(D, Q, pick, AX.length, SC);
-    var t = B.tendency(B.tally(Q, pick, AX.length));
+    var ty = TY[B.typeKey(Q, pick, AX.length)], t = B.tendency(B.tally(Q, pick, AX.length));
     save();
     $("quiz").hidden = true; $("back").hidden = true; $("hint").hidden = true;
-    if (!animate || calm) { show(ranked, t); return; }
-    reveal(ranked, t);
+    if (!animate || calm) { show(ty, t); return; }
+    reveal(ty, t);
   }
 
-  function reveal(ranked, t) {
+  function reveal(ty, t) {
     var box = $("reveal"), done = false, started = Date.now(), n = 0;
     function end() {
       if (done) return; done = true;
       clearInterval(revealTimer); revealTimer = null;
-      box.hidden = true; show(ranked, t);
+      box.hidden = true; show(ty, t);
     }
+    var others = Object.keys(TY).filter(function (k) { return k !== ty.key; });
     $("vbars").innerHTML = AX.map(function (ax, i) {
       return '<div class="vbar"><span>' + esc(ax.pos) + '</span><div class="bar"><i class="you" style="left:50%" data-to="' + pos(t[i]) + '"></i></div><span>' + esc(ax.neg) + "</span></div>";
     }).join("");
@@ -120,10 +122,8 @@
       }
       if (ms > 1000) {
         box.classList.add("boil");
-        $("vstep").textContent = D.length + "種の分子の目印と、近さをくらべています…";
-        // 候補が、近い順に下から上がってくる（最後は1位の手前まで）
-        var from = Math.min(ranked.length - 1, 12), k = Math.max(1, from - n); n++;
-        $("vformula").innerHTML = fml(ranked[k].m.formula);
+        $("vstep").textContent = "16タイプの分身と見くらべています…";
+        $("vformula").innerHTML = fml(byId(TY[others[n++ % others.length]].mol).formula);
       }
     }, 110);
   }
@@ -135,12 +135,6 @@
     if (w < 0.1) return "まんなか";
     return (w >= 0.7 ? "とても" : w >= 0.35 ? "" : "少し") + '<span class="nw">' + esc(v > 0 ? ax.pos : ax.neg) + "寄り</span>";
   }
-  // 長い化学式は、画面からはみ出さない大きさまで文字を小さくする
-  function fitFormula() {
-    var f = $("rformula"); f.style.fontSize = "";
-    var px = parseFloat(getComputedStyle(f).fontSize);
-    while (f.scrollWidth > f.clientWidth && px > 14) { px -= 2; f.style.fontSize = px + "px"; }
-  }
   function pos(v) { return ((1 - v) / 2 * 100).toFixed(1) + "%"; }
 
   // X の文字数は、日本語など（全角）が2、URL が23で数えて 280 まで
@@ -150,18 +144,16 @@
     return n;
   }
 
-  function show(ranked, t) {
-    var top = ranked[0], me = top.m;
-    var ty = TY[B.typeKey(Q, pick, AX.length)] || null;
+  function show(ty, t) {
+    var me = byId(ty.mol);
     $("more").open = false;
-    $("rtypebox").hidden = !ty;
-    if (ty) {
-      $("rtype").textContent = ty.name;
-      $("rline").textContent = ty.line;
-      $("raru").innerHTML = ty.aru.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
-      $("rgood").textContent = ty.good;
-      $("rbad").textContent = ty.bad;
-    }
+    $("rtype").textContent = ty.name;
+    $("rline").textContent = ty.line;
+    $("raru").innerHTML = ty.aru.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
+    $("rgood").textContent = ty.good;
+    $("rbad").textContent = ty.bad;
+    $("rnick").textContent = ty.nick;
+    $("rochi").textContent = ty.ochi;
     $("rformula").innerHTML = fml(me.formula);
     $("rname").textContent = me.ja;
     $("rno").textContent = "PubChem No." + me.cid;
@@ -180,40 +172,38 @@
     }).join("");
     $("result").hidden = false; $("more").hidden = false;
     $("result").classList.remove("pop"); void $("result").offsetWidth; $("result").classList.add("pop");
-    fitFormula();
-    showWhy(ranked, t); showReaction(me); showPartners(me);
+    showWhy(ty, t); showReaction(me); showPartners(me);
 
     // 共有するのは分子ページ（SNS に分子の絵つきのカードが出る）。入るのは分子の ID だけ。
     var base = location.href.split(/[?#]/)[0];
     var url = new URL(pageUrl(me.id) + "?from=share", base).href;
     var tail = "わたしと混ぜたら何が起きる？", tag = "\n#ぶんしんだん";
-    var head = ty ? "ぶんしんだんの結果、わたしは「" + ty.name + "」。" : "ぶんしんだんの結果、";
-    var mine = ty ? "分身は「" + me.ja + "」でした。" : "わたしの分身は「" + me.ja + "」(" + me.formula + ")でした。";
-    var plain = head + (ty ? ty.line : "") + mine;
+    var head = "ぶんしんだんの結果、わたしは「" + ty.name + "」。", mine = "分身は「" + ty.nick + "」でした。";
+    var plain = head + ty.line + mine;
     // X に入りきらないときは、ひとことを省く
-    if (ty && xLength(plain + "\n" + tail + tag) > 280) plain = head + mine;
+    if (xLength(plain + "\n" + tail + tag) > 280) plain = head + mine;
     $("share").href = "https://x.com/intent/post?text=" + encodeURIComponent(plain + "\n" + tail + tag) + "&url=" + encodeURIComponent(url);
     $("copy").dataset.url = url; $("copy").dataset.text = plain + tail;
     $("shareBox").hidden = false; $("copied").textContent = "";
-    $("live").textContent = ty ? "結果が出ました。あなたのタイプは、" + ty.name + "。分身は、" + me.ja + "です。" : "結果が出ました。あなたの分身は、" + me.ja + "です。";
+    $("live").textContent = "結果が出ました。あなたのタイプは、" + ty.name + "。分身は、" + ty.nick + "です。";
     $("result").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
     $("result").focus({ preventScroll: true });
   }
 
   /* ---------- 軸のチャート（8方向のレーダー） ---------- */
   // 4つの軸それぞれの両はしを、向かい合う方向に置く。外側ほど、その向きに寄っている。
-  function chart(you, mol, name) {
+  function chart(you) {
     var W = 340, H = 300, cx = 170, cy = 150, Rr = 92, n = AX.length, dirs = [];
     for (var i = 0; i < 2 * n; i++) {
       var ang = (-90 + i * 180 / n) * Math.PI / 180, ax = AX[i % n], posSide = i < n;
-      dirs.push({ x: Math.cos(ang), y: Math.sin(ang), label: posSide ? ax.pos : ax.neg, you: (1 + (posSide ? 1 : -1) * you[i % n]) / 2, mol: (1 + (posSide ? 1 : -1) * mol[i % n]) / 2 });
+      dirs.push({ x: Math.cos(ang), y: Math.sin(ang), label: posSide ? ax.pos : ax.neg, you: (1 + (posSide ? 1 : -1) * you[i % n]) / 2 });
     }
     function pt(d, r) { return (cx + d.x * Rr * r).toFixed(1) + "," + (cy + d.y * Rr * r).toFixed(1); }
     function poly(key) { return dirs.map(function (d) { return pt(d, Math.max(0.04, d[key])); }).join(" "); }
-    var s = '<svg class="radar" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc("あなたの回答の傾向と、" + name + "に付けた目印を、4つの軸で重ねた図") + '">';
+    var s = '<svg class="radar" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + "あなたの回答の傾向を、4つの軸で表した図" + '">';
     [0.5, 1].forEach(function (r) { s += '<polygon class="ring" points="' + dirs.map(function (d) { return pt(d, r); }).join(" ") + '"/>'; });
     dirs.forEach(function (d) { s += '<line class="spoke" x1="' + cx + '" y1="' + cy + '" x2="' + pt(d, 1).replace(",", '" y2="') + '"/>'; });
-    s += '<polygon class="pm" points="' + poly("mol") + '"/><polygon class="py" points="' + poly("you") + '"/>';
+    s += '<polygon class="py" points="' + poly("you") + '"/>';
     dirs.forEach(function (d) {
       var lx = cx + d.x * (Rr + 12), ly = cy + d.y * (Rr + 14) + 4;
       var anchor = Math.abs(d.x) < 0.3 ? "middle" : d.x > 0 ? "start" : "end";
@@ -222,15 +212,11 @@
     return s + "</svg>";
   }
 
-  // 「なぜこの分子？」：回答の傾向と分子の目印の比べ方、軸にかかわる回答、2位・3位
-  function showWhy(ranked, t) {
-    var top = ranked[0], me = top.m;
-    var sum = "あなたの回答の傾向と、" + me.ja + "に付けた目印の一致度は " + top.sim + "% で、" + D.length + "種の分子の中でいちばん近い分子でした。";
-    var ties = ranked.filter(function (r) { return r.d === top.d; }).length;
-    if (ties > 1) sum += (ties === 2 ? "2位の" + ranked[1].m.ja + "と" : "ほかに" + (ties - 1) + "種の分子と") + "まったく同じ近さだったので、回答の並びで決めています（同じ答え方なら、いつも同じ結果になります）。";
-    else if (ranked[1].sim >= top.sim - 3) sum += "2位の" + ranked[1].m.ja + "とも近く、答えが少し変わると入れかわるかもしれません。下の「ほかの分身候補」も見てみてください。";
-    $("wsum").textContent = sum;
-    $("wchart").innerHTML = chart(t, me.axes.map(function (a) { return a / SC; }), me.ja);
+  // 「なぜこのタイプ？」：4つの傾向とタイプの関係、軸にかかわる回答、となりのタイプ
+  function showWhy(ty, t) {
+    var sides = AX.map(function (ax, i) { return ty.key[i] === "+" ? ax.pos : ax.neg; });
+    $("wsum").textContent = "あなたの答えは「" + sides.join("・") + "」寄りだったので、16タイプの中の「" + ty.name + "」になりました。";
+    $("wchart").innerHTML = chart(t);
     $("waxes").innerHTML = AX.map(function (ax, i) {
       var moved = [], asked = 0;
       Q.forEach(function (q, qi) {
@@ -238,11 +224,14 @@
         var w = B.WEIGHTS[pick[qi]] * x;
         moved.push("<li>Q" + (qi + 1) + " " + esc(levelLabel(q, pick[qi])) + " → " + (w ? esc(w > 0 ? ax.pos : ax.neg) + (Math.abs(w) > 1 ? "に強く" : "に少し") : "動かさない") + "</li>");
       });
-      return '<div class="ax"><div class="axh"><span>' + esc(ax.pos) + "</span><b>あなた：" + lean(t[i], ax) + "<br>" + esc(me.ja) + "：" + lean(me.axes[i] / SC, ax) + "</b><span>" + esc(ax.neg) + "</span></div>" +
-        '<div class="bar"><i class="mol" style="left:' + pos(me.axes[i] / SC) + '"></i><i class="you" style="left:' + pos(t[i]) + '"></i></div>' +
+      return '<div class="ax"><div class="axh"><span>' + esc(ax.pos) + "</span><b>" + lean(t[i], ax) + "</b><span>" + esc(ax.neg) + "</span></div>" +
+        '<div class="bar"><i class="you" style="left:' + pos(t[i]) + '"></i></div>' +
         "<details><summary>この軸にかかわる回答（" + asked + "問）</summary><ul>" + moved.join("") + "</ul></details></div>";
     }).join("");
-    $("wnext").innerHTML = ranked.slice(1, 4).map(function (r) { return "<li><b>" + molLink(r.m) + "</b> 一致度 " + r.sim + "%</li>"; }).join("");
+    // いちばんまんなかに近い軸だけを反対にすると、答えが少し変わったときになりやすいタイプになる
+    var w = 0; t.forEach(function (v, i) { if (Math.abs(v) < Math.abs(t[w])) w = i; });
+    var near = TY[ty.key.split("").map(function (c, i) { return i === w ? (c === "+" ? "-" : "+") : c; }).join("")];
+    $("wnext").textContent = near.name + "：" + near.line;
     $("why").hidden = false;
   }
 
@@ -255,7 +244,7 @@
 
   // me・friend の相性を HTML にする（whoA・whoB は「あなた」「友だち」などの呼び名）
   function compatHtml(me, friend, whoA, whoB) {
-    var c = C.compat(me, friend, R, SC), h = "";
+    var c = C.compat(me, friend, R), h = "";
     h += '<div class="mix' + (c.reaction && !calm ? " go" : "") + '">' + tile(me, whoA) + '<span class="plus" aria-hidden="true">＋</span>' + tile(friend, whoB) + "</div>";
     if (c.reaction) {
       h += '<h3 class="xt">反応します</h3>' + reactionHtml(c.reaction);
@@ -274,11 +263,6 @@
       h += '<h3 class="xt">ふくまれる元素</h3><p class="fact">' +
         (c.elements.both.length ? "どちらにも " + elementNames(c.elements.both) + " が入っています。" : "同じ元素は入っていません。") +
         "原子の数は、" + esc(me.ja) + "が " + c.atoms[0] + "個、" + esc(friend.ja) + "が " + c.atoms[1] + "個です。</p>";
-      h += '<h3 class="xt">この2つになった人の、回答の傾向の近さ</h3><p class="fact">2つの分子に付けた目印の近さは ' + c.markers.sim + "% です。" +
-        AX.map(function (ax, i) {
-          var a = me.axes[i] / SC, b = friend.axes[i] / SC;
-          return '<span class="axline">' + esc(ax.pos) + "⇔" + esc(ax.neg) + "：" + (c.markers.per[i] <= 0.3 ? "近い" : (a > 0) !== (b > 0) && c.markers.per[i] >= 0.8 ? "反対寄り" : "少しちがう") + "</span>";
-        }).join("") + '</p><p class="note">目印は診断用にこのサイトが割り当てたもので、化学的な相性ではありません。</p>';
     }
     return h;
   }
@@ -321,7 +305,6 @@
     if (q >= Q.length && pick.length >= Q.length) { cur = Q.length; showQuiz(); finish(false); return; }
     cur = Math.min(q, Q.length - 1, pick.length); showQuiz(); render(true);
   });
-  window.addEventListener("resize", function () { if (!$("result").hidden) fitFormula(); });
   $("retry").onclick = function () { cur = 0; pick = []; history.pushState({ q: 0 }, ""); showQuiz(); render(true); $("quiz").scrollIntoView({ behavior: calm ? "auto" : "smooth" }); };
   $("last").onclick = function () { var p = saved(); if (!p) return; pick = p; cur = Q.length; history.pushState({ q: cur }, ""); finish(false); };
   $("copy").onclick = function () {
@@ -337,8 +320,8 @@
   Promise.all(["molecules", "reactions", "elements", "questions", "types"].map(function (n) {
     return fetch("data/" + n + ".json").then(function (r) { if (!r.ok) throw new Error(n); return r.json(); });
   })).then(function (d) {
-    M = d[0]; D = B.candidates(M); R = d[1]; d[2].forEach(function (e) { E[e.symbol] = e; });
-    Q = d[3].questions; AX = d[3].axes; SC = d[3].scale;
+    M = d[0]; R = d[1]; d[2].forEach(function (e) { E[e.symbol] = e; });
+    Q = d[3].questions; AX = d[3].axes;
     d[4].types.forEach(function (x) { TY[x.key] = x; });
     var p = partner && byId(partner), b = pairB && byId(pairB);
     if (p && b) {
@@ -347,7 +330,7 @@
       $("pvbody").innerHTML = compatHtml(b, p, "ひとりめ", "ふたりめ");
       $("pairview").hidden = false;
     }
-    if (p) { $("invite").textContent = "友だちの分身は「" + p.ja + "」でした。あなたも診断すると、2人の反応がわかります。"; $("invite").hidden = false; }
+    if (p) { var pt = typeOf(p.id); $("invite").textContent = (pt ? "友だちは「" + pt.name + "」、分身は「" + pt.nick + "」でした。" : "友だちの分身は「" + p.ja + "」でした。") + "あなたも診断すると、2人の反応がわかります。"; $("invite").hidden = false; }
     else partner = null;
     history.replaceState({ q: 0 }, "");
     $("quiz").removeAttribute("aria-busy");
