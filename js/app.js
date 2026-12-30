@@ -58,7 +58,7 @@
     $("hint").hidden = false;
     $("back").hidden = cur === 0;
     $("last").hidden = cur !== 0 || !saved();
-    shownAt = Date.now();
+    shownAt = focus ? Date.now() : 0;   // 開いた直後の1問目は、待たずに押せる
     if (focus) { $("live").textContent = "Q" + (cur + 1) + " / " + Q.length; $("qt").focus({ preventScroll: true }); }
   }
 
