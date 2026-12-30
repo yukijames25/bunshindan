@@ -418,3 +418,27 @@ test("manifest とアイコンが読める（ホーム画面に追加できる�
   assert.ok(man.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable"));
   await ctx.close();
 });
+
+test("16タイプのどの名前も、幅320pxで1行に収まり、スタンプと重ならない", async () => {
+  const { page, ctx } = await phone("", { viewport: { width: 320, height: 640 } });
+  await page.waitForSelector(".lv");
+  const names = load("types").types.map((t) => t.name);
+  const bad = await page.evaluate(async (names) => {
+    await document.fonts.ready;
+    document.getElementById("result").hidden = false;
+    const el = document.getElementById("rtype"), stamp = document.querySelector(".stamp");
+    return names.filter((n) => {
+      el.textContent = n;
+      const range = document.createRange(); range.selectNodeContents(el);
+      const r = range.getBoundingClientRect(), box = el.getBoundingClientRect(), s = stamp.getBoundingClientRect();
+      const lines = new Set([...range.getClientRects()].map((x) => Math.round(x.top))).size;
+      // スタンプは傾いた丸なので、外側の四角ではなく、中心と半径で比べる
+      const cx = (s.left + s.right) / 2, cy = (s.top + s.bottom) / 2, rad = stamp.offsetWidth / 2;
+      const dx = cx - Math.max(r.left, Math.min(cx, r.right)), dy = cy - Math.max(box.top, Math.min(cy, box.bottom));
+      const overlaps = Math.hypot(dx, dy) < rad;
+      return lines !== 1 || r.width > box.width || overlaps;
+    });
+  }, names);
+  assert.deepEqual(bad, []);
+  await ctx.close();
+});
